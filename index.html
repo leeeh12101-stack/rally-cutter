@@ -84,6 +84,13 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .empty{text-align:center;color:var(--sub);padding:24px 0;font-size:14px}
 .out{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:6px;align-items:center;font-size:13px;margin-top:6px}
 .out span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.out button{height:32px;font-size:12px;padding:0}
+.qhd{display:grid;grid-template-columns:44px minmax(0,1fr) 52px;gap:8px;align-items:center;text-align:center;font-size:15px;font-weight:600;margin-bottom:10px}
+.qhd button{padding:0}
+.qmeta{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin:8px 0}
+.qlab{font-size:12px;color:var(--mu);text-align:center;margin-bottom:4px}
+.big.wn{background:var(--bg);color:var(--tx);border-color:var(--ln)}
+.mark{height:64px;font-size:16px;font-weight:600;border-color:transparent;background:var(--acb);color:var(--act)}
+.mark.end{background:var(--wb);color:var(--wt)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;font-size:13px;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;z-index:9}
 #toast.on{opacity:.95}
 </style>
@@ -94,6 +101,9 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 <section class="scr" id="s1">
  <div class="card">
   <div class="vrow"><img class="th" id="fth" alt=""><div class="grow"><div id="fname">영상을 선택해 주세요</div><div class="sub sm" id="fmeta">휴대폰에 있는 경기 영상</div></div><button id="fpick">영상 선택</button><input type="file" id="finput" accept="video/*" hidden></div>
+  <div class="sep"></div>
+  <div class="frow"><span>촬영 장소</span><div class="g2" id="place"><button class="chip" data-p="in">실내</button><button class="chip" data-p="out">실외</button></div></div>
+  <div class="mu sm" id="placeH"></div>
   <div class="sep"></div>
   <div class="srow"><span>약한 타구 인정</span><input type="range" id="sens" min="1" max="5" step="1"><span id="sensV"></span></div>
   <div class="srow"><span>최소 랠리 길이</span><input type="range" id="minHits" min="1" max="6" step="1"><span id="minHitsV"></span></div>
@@ -117,6 +127,12 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 </section>
 
 <section class="scr" id="s2">
+ <div class="card" id="qcCard" hidden>
+  <div class="hrow"><b id="qcT"></b><span class="sub sm" id="qcN"></span></div>
+  <div class="bar"><i id="qcB"></i></div>
+  <button class="primary wide mt" id="qcGo"></button>
+  <button class="wide mt" id="mkGo">처음부터 직접 표시</button>
+ </div>
  <div class="card" id="resCard">
   <div class="g2"><div class="met"><span class="sub sm">검출된 랠리</span><b id="mCount">0개</b></div><div class="met"><span class="sub sm" id="mScoreL">현재 스코어</span><b id="mScore">0 : 0</b></div></div>
   <div class="tl" id="tl"></div>
@@ -151,6 +167,31 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div id="xOut"></div>
  </div>
 </section>
+
+<section class="scr" id="sq">
+ <div class="card">
+  <div class="qhd"><button id="qExit" aria-label="닫기">✕</button><div id="qTitle"></div><button id="qRate"></button></div>
+  <div class="vwrap" id="qw"></div>
+  <div class="qmeta"><span id="qTime"></span><span id="qScore"></span></div>
+  <div class="g2"><div><div class="qlab">시작</div><div class="g2"><button data-adj="s" data-d="-1">-1초</button><button data-adj="s" data-d="1">+1초</button></div></div>
+   <div><div class="qlab">끝</div><div class="g2"><button data-adj="e" data-d="-1">-1초</button><button data-adj="e" data-d="1">+1초</button></div></div></div>
+  <div class="g2 mt"><button class="big wa" data-q="A" id="qA"></button><button class="big wb" data-q="B" id="qB"></button></div>
+  <div class="g2 mt"><button data-q="X">점수 없이 남기기</button><button data-q="D" class="sub">랠리 아님</button></div>
+  <div class="hrow mt"><button class="fold" id="qPrev">‹ 이전 후보</button><span class="mu sm" style="align-self:center">누르면 바로 다음 후보로 넘어가요</span></div>
+ </div>
+</section>
+
+<section class="scr" id="sm">
+ <div class="card">
+  <div class="qhd"><button id="mExit" aria-label="닫기">✕</button><div>직접 표시</div><button id="mRate"></button></div>
+  <div class="vwrap" id="mw"></div>
+  <div class="tl" id="mTl"></div>
+  <div class="mu sm" id="mInfo"></div>
+  <button class="mark wide mt" id="mBtn"></button>
+  <div class="g2 mt"><button id="mBack">5초 뒤로</button><button id="mUndo">마지막 표시 취소</button></div>
+  <div class="mu sm mt">표시한 지점은 가까운 타구음에 자동으로 맞춰요. 영상 아래 막대로 원하는 곳으로 옮길 수 있어요.</div>
+ </div>
+</section>
 </main>
 <div id="toast"></div>
 
@@ -159,7 +200,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 const $=id=>document.getElementById(id);
 const LS='rallyCutter.';
 const CORE='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/';
-const DEF={sens:3,minHits:2,pre:3,post:2,gap:3,voice:2,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:''};
+const DEF={place:'in',qrate:2,mrate:2,sens:3,minHits:2,pre:3,post:2,gap:3,voice:2,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:''};
 const DEFX={target:'sel',order:'time',gap:0.5,board:true,q:1080};
 const ld=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem(LS+k)||'{}'))}catch(e){return Object.assign({},d)}};
 const st=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
@@ -181,7 +222,7 @@ const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=index
 async function wake(){try{return await navigator.wakeLock.request('screen')}catch(e){return null}}
 
 /* ---------- 화면 전환 ---------- */
-function show(n){S.step=n;document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id==='s'+n));document.querySelectorAll('.steps button').forEach(b=>b.classList.toggle('on',+b.dataset.s===n));if(n!==2)pausePv();if(n===3)renderEditor();else $('ev').pause();window.scrollTo(0,0)}
+function show(n){S.step=n;if(n!=='q'&&n!=='m'){qv.pause();if(S.wl){S.wl.release().catch(()=>{});S.wl=null}}document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id==='s'+n));document.querySelectorAll('.steps button').forEach(b=>b.classList.toggle('on',+b.dataset.s===n));if(n!==2)pausePv();if(n===3)renderEditor();else $('ev').pause();window.scrollTo(0,0)}
 document.querySelectorAll('.steps button').forEach(b=>b.onclick=()=>show(+b.dataset.s));
 
 /* ---------- 1. 설정 ---------- */
@@ -190,6 +231,9 @@ const lab={sens:v=>SENS[v],minHits:v=>v+'타',pre:v=>v+'초',post:v=>v+'초',gap
 for(const k of Object.keys(lab)){const el=$(k);el.value=S.set[k];$(k+'V').textContent=lab[k](+el.value);el.oninput=()=>{S.set[k]=+el.value;$(k+'V').textContent=lab[k](S.set[k]);st('set',S.set)}}
 function scoringLabel(){$('scoring').textContent=S.set.scoring==='noad'?'노애드':'듀스'}
 scoringLabel();
+function placeUI(){document.querySelectorAll('#place [data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===S.set.place));$('placeH').textContent=S.set.place==='in'?'실내: 울림 때문에 진짜 타구를 버리지 않도록 넉넉하게 찾아요. 틀린 후보는 빠른 확인에서 빼면 돼요.':'실외: 바람·말소리 거르기를 기본 세기로 해요.'}
+placeUI();
+$('place').onclick=e=>{const b=e.target.closest('[data-p]');if(!b||b.dataset.p===S.set.place)return;S.set.place=b.dataset.p;st('set',S.set);placeUI();if(S.cands)toast('"바꾼 설정으로 다시 계산"을 누르면 적용돼요')};
 $('scoring').onclick=()=>{S.set.scoring=S.set.scoring==='noad'?'deuce':'noad';scoringLabel();st('set',S.set);renderAll();toast(S.set.scoring==='noad'?'노애드: 40-40에서 다음 포인트로 게임이 끝나요':'듀스: 2포인트 앞서야 게임이 끝나요')};
 for(const k of['tA','tB','fA','fB']){const el=$(k);el.value=S.set[k];el.onchange=()=>{let v=el.value.trim();if(k[0]==='f')v=v.replace(/\D/g,'');if(k[0]==='t'&&!v)v=DEF[k];el.value=v;S.set[k]=v;st('set',S.set);renderAll()}}
 $('advBtn').onclick=()=>{const a=$('adv');a.hidden=!a.hidden;$('advBtn').textContent=(a.hidden?'▾':'▴')+' 고급 설정';if(!a.hidden)requestAnimationFrame(()=>a.scrollIntoView({behavior:'smooth',block:'nearest'}))};
@@ -299,20 +343,22 @@ function candidates(env){
 const LO=[0,9,7.5,6,5,4],HI=11,DECW=[0,3,5,7],DECS=[0,2,4,5];
 const med=a=>{if(!a.length)return 0;const s=[...a].sort((p,q)=>p-q);return s[s.length>>1]};
 /* 0 무시 · 1 강한 타구 · 2 약한 타구 후보 */
+/* 실내는 울림 때문에 감쇠 기준을 한 단계 약하게, 약한 타구를 한 단계 넉넉하게 */
+const indoor=()=>S.set.place!=='out';
 function classify(c){
- const v=S.set.voice,kind=new Uint8Array(c.n),sb=[];
+ const v=indoor()?Math.max(1,S.set.voice-1):S.set.voice,sens=indoor()?Math.min(5,S.set.sens+1):S.set.sens,kind=new Uint8Array(c.n),sb=[];
  for(let i=0;i<c.n;i++)if(c.s[i]>=HI&&c.d[i]>=DECS[v])sb.push(c.b[i]);
  const cen=med(sb),tol=Math.max(3,3*med(sb.map(b=>Math.abs(b-cen))));
  for(let i=0;i<c.n;i++){
   if(Math.abs(c.b[i]-cen)>tol)continue;
   if(c.s[i]>=HI&&c.d[i]>=DECS[v])kind[i]=1;
-  else if(c.s[i]>=LO[S.set.sens]&&c.d[i]>=DECW[v])kind[i]=2;
+  else if(c.s[i]>=LO[sens]&&c.d[i]>=DECW[v])kind[i]=2;
  }
  return kind;
 }
 /* 강한 타구로 시작, 약한 타구는 리듬(직전 타구 뒤 0.5~2.6초)에 맞을 때만 이어 붙임 */
 function build(c){
- const kind=classify(c),{gap,minHits,pre,post}=S.set,groups=[];let cur=null;
+ const kind=classify(c),{minHits,pre,post}=S.set,gap=S.set.gap+(indoor()?0.5:0),groups=[];let cur=null;
  const close=()=>{if(cur&&cur.length>=minHits)groups.push(cur);cur=null};
  for(let i=0;i<c.n;i++){
   const k=kind[i];if(!k)continue;const t=c.t[i];
@@ -404,7 +450,7 @@ pv.ontimeupdate=()=>{if(pvSeg&&pv.currentTime>=pvSeg.e)pv.pause()};
 pv.onclick=()=>{if(pv.paused){if(pvSeg&&(pv.currentTime>=pvSeg.e||pv.currentTime<pvSeg.s))pv.currentTime=pvSeg.s;pv.play()}else pv.pause()};
 function pausePv(){pv.pause()}
 
-function renderAll(){S.sc=scoreRun();renderStats();renderTimeline();renderFilters();renderWarns();renderList();renderExport();if(S.step===3)renderEditor()}
+function renderAll(){S.sc=scoreRun();renderQc();renderStats();renderTimeline();renderFilters();renderWarns();renderList();renderExport();if(S.step===3)renderEditor()}
 function renderStats(){
  const L=live(),sc=S.sc;$('mCount').textContent=L.length+'개';
  const s=sc.s;$('mScore').textContent=`${s.g[0]} : ${s.g[1]}`;
@@ -502,6 +548,135 @@ $('deleted').onclick=e=>{
  if(e.target.id==='delBtn'){S.showDel=!S.showDel;renderList();if(S.showDel)requestAnimationFrame(()=>{const d=$('delList');if(d)d.scrollIntoView({behavior:'smooth',block:'nearest'})});return}
  const b=e.target.closest('[data-restore]');if(b){const r=S.rallies.find(x=>x.id===b.dataset.restore);r.del=false;save();renderAll();toast('랠리를 복구했어요')}
 };
+
+/* ---------- 2-1. 빠른 확인 · 직접 표시 ---------- */
+const qv=document.createElement('video');qv.playsInline=true;qv.muted=false;qv.preload='auto';
+let qSeg=null;
+qv.ontimeupdate=()=>{if(qSeg&&qv.currentTime>=qSeg.e)qv.pause();if(S.step==='m')renderMark(true)};
+qv.onclick=()=>{if(S.step!=='q')return;if(qv.paused){if(qSeg&&(qv.currentTime>=qSeg.e-0.1||qv.currentTime<qSeg.s))qv.currentTime=qSeg.s;qv.play().catch(()=>{})}else qv.pause()};
+const decided=r=>!!r.win;
+function renderQc(){
+ const c=$('qcCard');c.hidden=!S.file;if(!S.file)return;
+ const L=live(),done=L.filter(decided).length;
+ $('qcT').textContent=L.length?`랠리 후보 ${L.length}개`:'랠리 후보 없음';
+ $('qcN').textContent=L.length?`확인 ${done}/${L.length}`:'';
+ $('qcB').style.width=(L.length?done/L.length*100:0).toFixed(1)+'%';
+ const g=$('qcGo');g.hidden=!L.length;
+ g.textContent=done===0?'빠른 확인 시작':done<L.length?'빠른 확인 이어하기':'처음부터 다시 확인';
+}
+function useVideo(box,controls){if(qv.parentNode!==$(box))$(box).insertBefore(qv,$(box).firstChild);qv.controls=controls;if(qv.src!==S.url)qv.src=S.url}
+async function enterMode(n){show(n);if(!S.wl)S.wl=await wake()}
+
+/* 빠른 확인: 후보마다 우리/상대/점수 없음/아님 중 하나 */
+$('qcGo').onclick=()=>{
+ const L=live();if(!L.length)return;
+ const first=L.find(r=>!decided(r));
+ S.qc={all:!first,id:(first||L[0]).id};
+ enterMode('q');qShow();
+};
+function qCur(){return S.rallies.find(r=>r.id===S.qc.id&&!r.del)}
+function qShow(){
+ const r=qCur();if(!r){qExit();return}
+ useVideo('qw',false);$('qw').style.aspectRatio=S.vw+'/'+S.vh;
+ const L=live();
+ $('qTitle').textContent=`빠른 확인 ${L.indexOf(r)+1} / ${L.length}`;
+ $('qRate').textContent=S.set.qrate+'배';
+ $('qA').textContent=S.set.tA+' 점수';$('qB').textContent=S.set.tB+' 점수';
+ $('qA').classList.toggle('sel',r.win==='A');$('qB').classList.toggle('sel',r.win==='B');
+ qTimes(r);qPlay(r.s);
+}
+function qTimes(r){
+ $('qTime').textContent=`${tf(r.s)} ~ ${tf(r.e)} (${Math.round(r.e-r.s)}초)`;
+ const b=S.sc.res[r.id];$('qScore').textContent=b&&b.before?'현재 '+pts(b.before).replace('-',' : '):'';
+ qSeg={s:r.s,e:r.e};
+}
+function qPlay(t){
+ const go=()=>{qv.currentTime=t;qv.playbackRate=S.set.qrate;qv.play().catch(()=>{})};
+ if(qv.readyState)go();else qv.addEventListener('loadedmetadata',go,{once:true});
+}
+function qNext(from){
+ const L=live();
+ const after=L.filter(r=>r.s>from.s||(r.s===from.s&&r.id!==from.id&&L.indexOf(r)>L.indexOf(from)));
+ const nx=S.qc.all?after[0]:after.find(r=>!decided(r))||L.find(r=>!decided(r));
+ if(!nx){toast(S.qc.all?'마지막 후보까지 봤어요':'모든 후보를 확인했어요');qExit();return}
+ S.qc.id=nx.id;qShow();
+}
+document.querySelector('#sq').addEventListener('click',e=>{
+ const r=qCur();if(!r)return;
+ const q=e.target.closest('[data-q]');
+ if(q){
+  const v=q.dataset.q;
+  if(v==='D'){r.del=true;toast('후보에서 뺐어요 (결과 화면 아래에서 복구)')}else{r.win=v;r.review=false}
+  save();renderAll();qNext(r);return;
+ }
+ const a=e.target.closest('[data-adj]');
+ if(a){
+  const k=a.dataset.adj,d=+a.dataset.d;
+  if(k==='s')r.s=+Math.max(0,Math.min(r.e-1,r.s+d)).toFixed(2);else r.e=+Math.min(S.dur,Math.max(r.s+1,r.e+d)).toFixed(2);
+  r.moved=true;r.th=null;S.rallies.sort((x,y)=>x.s-y.s);save();renderAll();qTimes(r);
+  qPlay(k==='s'?r.s:Math.max(r.s,r.e-3));
+ }
+});
+$('qPrev').onclick=()=>{const L=live(),r=qCur(),i=L.indexOf(r);if(i>0){S.qc.id=L[i-1].id;S.qc.all=true;qShow()}else toast('첫 후보예요')};
+$('qRate').onclick=()=>{S.set.qrate=S.set.qrate>=3?1:S.set.qrate+1;st('set',S.set);qv.playbackRate=S.set.qrate;$('qRate').textContent=S.set.qrate+'배'};
+qv.addEventListener('play',()=>{qv.playbackRate=S.step==='m'?S.set.mrate:S.set.qrate});
+function qExit(){qv.pause();show(2);makeThumbs()}
+$('qExit').onclick=qExit;
+
+/* 직접 표시: 영상을 빠르게 보면서 랠리 시작·끝을 탭 */
+let mk=null,kinds=null;
+$('mkGo').onclick=()=>{
+ const auto=live().filter(r=>!r.man);
+ if(auto.length&&!confirm(`직접 표시로 랠리 목록을 새로 만들어요. 자동으로 찾은 랠리 ${auto.length}개는 '삭제된 랠리'로 옮겨져요 (나중에 복구 가능). 계속할까요?`))return;
+ auto.forEach(r=>r.del=true);save();renderAll();
+ kinds=S.cands?classify(S.cands):null;
+ const mine=live();mk={start:null,added:[]};
+ enterMode('m');useVideo('mw',true);$('mw').style.aspectRatio=S.vw+'/'+S.vh;qSeg=null;
+ const t0=mine.length?mine[mine.length-1].e:0;
+ const go=()=>{qv.currentTime=t0;qv.playbackRate=S.set.mrate};
+ if(qv.readyState)go();else qv.addEventListener('loadedmetadata',go,{once:true});
+ renderMark();
+};
+/* 탭한 시각에서 반응 지연을 빼고, ±1.5초 안의 가장 가까운 타구음에 맞춤 */
+function snapHit(t,lo){
+ const raw=t-0.3*qv.playbackRate,c=S.cands;
+ if(!c||!kinds)return{t:raw,hit:false};
+ let best=null;for(let i=0;i<c.n;i++){if(!kinds[i])continue;const x=c.t[i];if(x<lo)continue;if(Math.abs(x-raw)<=1.5&&(!best||Math.abs(x-raw)<Math.abs(best-raw)))best=x;if(x>raw+1.5)break}
+ return best==null?{t:raw,hit:false}:{t:best,hit:true};
+}
+$('mBtn').onclick=()=>{
+ const t=qv.currentTime;
+ if(mk.start==null){mk.start=snapHit(t,0);toast(mk.start.hit?'시작 표시 (타구음에 맞춤)':'시작 표시');renderMark();return}
+ const en=snapHit(t,mk.start.t+0.3);
+ if(en.t<=mk.start.t+0.5){toast('끝은 시작보다 뒤여야 해요');return}
+ const f=mk.start.t,l=en.t,h=[];
+ if(S.cands&&kinds)for(let i=0;i<S.cands.n;i++){const x=S.cands.t[i];if(x>=f-0.01&&x<=l+0.01&&kinds[i])h.push([+x.toFixed(2),kinds[i]])}
+ const r={id:uid(),s:+Math.max(0,f-(mk.start.hit?S.set.pre:0.5)).toFixed(2),e:+Math.min(S.dur,l+(en.hit?S.set.post:1)).toFixed(2),f:+f.toFixed(2),l:+l.toFixed(2),h,hits:h.length,review:false,sel:true,fav:false,win:null,del:false,man:true};
+ S.rallies.push(r);S.rallies.sort((a,b)=>a.s-b.s);mk.added.push(r.id);mk.start=null;save();renderAll();renderMark();
+ toast(`랠리 #${num(r)} 추가`);
+};
+$('mUndo').onclick=()=>{
+ if(mk.start!=null){mk.start=null;toast('시작 표시를 취소했어요')}
+ else if(mk.added.length){const id=mk.added.pop();S.rallies=S.rallies.filter(r=>r.id!==id);save();renderAll();toast('마지막 랠리를 지웠어요')}
+ else return toast('취소할 표시가 없어요');
+ renderMark();
+};
+$('mBack').onclick=()=>{qv.currentTime=Math.max(0,qv.currentTime-5)};
+$('mRate').onclick=()=>{S.set.mrate=S.set.mrate>=4?1:S.set.mrate+1;st('set',S.set);qv.playbackRate=S.set.mrate;$('mRate').textContent=S.set.mrate+'배'};
+let mRaf=0;
+function renderMark(light){
+ if(!mk||!S.dur)return;
+ if(light){cancelAnimationFrame(mRaf);mRaf=requestAnimationFrame(()=>renderMark());return}
+ const P=t=>(t/S.dur*100).toFixed(2)+'%',W=t=>(t/S.dur*100).toFixed(2)+'%';
+ let h=live().map(r=>`<i style="left:${P(r.s)};width:${W(r.e-r.s)}"></i>`).join('');
+ if(mk.start!=null)h+=`<i class="w" style="left:${P(mk.start.t)};width:${W(Math.max(0.5,qv.currentTime-mk.start.t))}"></i>`;
+ h+=`<i style="left:${P(qv.currentTime)};width:2px;background:var(--tx)"></i>`;
+ $('mTl').innerHTML=h;
+ $('mInfo').textContent=`표시한 랠리 ${live().length}개 · ${tf(qv.currentTime)} / ${tf(S.dur)}`+(mk.start!=null?` · ${tf(mk.start.t)}부터 표시 중`:'');
+ const b=$('mBtn');b.textContent=mk.start==null?'랠리 시작 표시':'랠리 끝 표시';b.classList.toggle('end',mk.start!=null);
+ $('mRate').textContent=S.set.mrate+'배';
+}
+$('mExit').onclick=()=>{if(mk&&mk.start!=null&&!confirm('끝을 표시하지 않은 랠리가 있어요. 버리고 나갈까요?'))return;mk=null;qv.pause();show(2);makeThumbs()};
 
 /* ---------- 3. 편집 ---------- */
 const ev=$('ev');let evSeg=null;

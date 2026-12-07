@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>랠리 추출</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#1f6feb">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#1b1d21;--sub:#5b6170;--mu:#8a90a0;--ln:#e3e5ea;--ac:#1f6feb;--acb:#e6f0fe;--act:#1557c0;--wb:#fff4d6;--wt:#8a5a00;--wf:#f0b429;--ob:#e3f6ea;--ot:#1c7a3e;--bb:#fde8e8;--bt:#b42318}
+@media(prefers-color-scheme:dark){:root{--bg:#121316;--card:#1c1e22;--tx:#eceef2;--sub:#a4aab6;--mu:#7a8090;--ln:#2e3138;--ac:#4c8dff;--acb:#1a2a45;--act:#9cc0ff;--wb:#3a2f12;--wt:#f5cf6b;--wf:#d9a21b;--ob:#173826;--ot:#7fd9a0;--bb:#3d1c1c;--bt:#ff9b94}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"Noto Sans KR",sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 8px;border-bottom:1px solid var(--ln)}
+.ttl{font-size:18px;font-weight:600;margin-bottom:8px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.steps button{height:34px;font-size:13px}
+.steps button.on{background:var(--acb);color:var(--act);border-color:var(--ac)}
+main{padding:12px 12px 80px;max-width:640px;margin:0 auto}
+.scr{display:none}.scr.on{display:block}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px;margin-bottom:12px}
+button{font:inherit;font-size:14px;color:var(--tx);background:transparent;border:1px solid var(--ln);border-radius:8px;height:38px;padding:0 12px;cursor:pointer}
+button:active{transform:scale(.98)}
+button.primary{background:var(--ac);border-color:var(--ac);color:#fff}
+button.danger{color:var(--bt)}
+input[type=text],input:not([type]),input[inputmode]{font:inherit;font-size:14px;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;height:34px;padding:0 8px;width:100%}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.sub{color:var(--sub)}.mu{color:var(--mu)}.sm{font-size:12px}
+.grow{flex:1;min-width:0}
+.sep{border-top:1px solid var(--ln);margin:12px 0}
+.mt{margin-top:10px}
+.wide{width:100%}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.vrow{display:flex;align-items:center;gap:10px}
+.th{width:64px;height:40px;border-radius:6px;background:var(--bg);object-fit:cover;flex-shrink:0;display:block}
+.srow{display:grid;grid-template-columns:100px minmax(0,1fr) 52px;gap:8px;align-items:center;font-size:13px;margin:8px 0}
+.srow span:last-child{text-align:right}
+.frow{display:grid;grid-template-columns:100px minmax(0,1fr);gap:8px;align-items:center;font-size:13px;margin:8px 0}
+.fs{display:flex;align-items:center;gap:6px}.fs input{width:48px;text-align:center}
+.pill{border-radius:999px;height:30px;font-size:13px;background:var(--acb);color:var(--act);border-color:var(--ac)}
+.fold{border:0;padding:0;height:30px;color:var(--sub);font-size:13px}
+.bar{height:5px;background:var(--ln);border-radius:3px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--ac)}
+.met{background:var(--bg);border-radius:8px;padding:8px 10px}.met b{font-size:20px;font-weight:600;display:block}
+.tl{position:relative;height:18px;background:var(--ln);border-radius:4px;margin:12px 0 4px;overflow:hidden}
+.tl i{position:absolute;top:0;bottom:0;background:var(--ac);min-width:2px;cursor:pointer}.tl i.w{background:var(--wf)}
+.chip{height:30px;font-size:12px;padding:0 6px;text-align:center}
+.chip.on{background:var(--acb);color:var(--act);border-color:var(--ac)}
+.chip.ok{background:var(--ob);color:var(--ot);border-color:transparent}
+.chip.bad{background:var(--bb);color:var(--bt);border-color:transparent}
+.chip.x{color:var(--mu)}
+.wbox{background:var(--wb);color:var(--wt);font-size:13px;border-radius:8px;padding:8px 10px;margin:8px 0;cursor:pointer}
+.obox{background:var(--ob);color:var(--ot);font-size:13px;border-radius:8px;padding:8px 10px;margin:8px 0}
+.rc{border-bottom:1px solid var(--ln)}.rc.dim .rh{opacity:.45}
+.rh{display:flex;gap:10px;align-items:center;padding:8px 0;cursor:pointer}
+.rt{font-size:14px}
+.tag{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--wb);color:var(--wt);margin-left:4px}
+.wb2{display:grid;grid-template-columns:repeat(2,48px);gap:4px}.wb2 button{height:30px;font-size:12px;padding:0}
+.rx{padding:0 0 12px}
+.vwrap{position:relative;width:100%;aspect-ratio:16/9;max-height:60vh;background:#000;border-radius:8px;overflow:hidden}
+.vwrap video,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.vwrap canvas{pointer-events:none}
+.edh{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;margin-bottom:10px;text-align:center;font-size:14px}
+.hb{position:relative;height:34px;margin:12px 0 4px;background:var(--ln);border-radius:4px;touch-action:none}
+.hsel{position:absolute;top:0;bottom:0;background:var(--acb)}
+.hd{position:absolute;top:-4px;bottom:-4px;width:22px;margin-left:-11px;cursor:ew-resize;display:flex;justify-content:center}
+.hd:after{content:"";width:6px;height:100%;border-radius:3px;background:var(--ac)}
+.hrow{display:flex;justify-content:space-between}
+.empty{text-align:center;color:var(--sub);padding:24px 0;font-size:14px}
+.out{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:6px;align-items:center;font-size:13px;margin-top:6px}
+.out span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.out button{height:32px;font-size:12px;padding:0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;font-size:13px;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;z-index:9}
+#toast.on{opacity:.95}
+</style>
+</head>
+<body>
+<header><div class="ttl">랠리 추출</div><nav class="steps"><button data-s="1">1 분석</button><button data-s="2">2 결과</button><button data-s="3">3 내보내기</button></nav></header>
+<main>
+<section class="scr" id="s1">
+ <div class="card">
+  <div class="vrow"><img class="th" id="fth" alt=""><div class="grow"><div id="fname">영상을 선택해 주세요</div><div class="sub sm" id="fmeta">휴대폰에 있는 경기 영상</div></div><button id="fpick">영상 선택</button><input type="file" id="finput" accept="video/*" hidden></div>
+  <div class="sep"></div>
+  <div class="srow"><span>검출 민감도</span><input type="range" id="sens" min="1" max="5" step="1"><span id="sensV"></span></div>
+  <div class="srow"><span>최소 랠리 길이</span><input type="range" id="minHits" min="1" max="6" step="1"><span id="minHitsV"></span></div>
+  <div class="srow"><span>시작 여유</span><input type="range" id="pre" min="0" max="6" step="1"><span id="preV"></span></div>
+  <div class="srow"><span>종료 여유</span><input type="range" id="post" min="0" max="6" step="1"><span id="postV"></span></div>
+  <div class="sep"></div>
+  <div class="frow"><span>점수 방식</span><div><button class="pill" id="scoring"></button></div></div>
+  <div class="frow"><span>팀 이름</span><div class="g2"><input id="tA" maxlength="8"><input id="tB" maxlength="8"></div></div>
+  <div class="frow"><span>최종 스코어</span><div class="fs"><input id="fA" inputmode="numeric" maxlength="1"><span>:</span><input id="fB" inputmode="numeric" maxlength="1"><span class="mu sm">선택</span></div></div>
+  <button class="fold" id="advBtn">▾ 고급 설정</button>
+  <div id="adv" hidden>
+   <div class="srow"><span>랠리 끊김 간격</span><input type="range" id="gap" min="2" max="6" step="0.5"><span id="gapV"></span></div>
+   <div class="mu sm">타구음 사이가 이 시간보다 길면 랠리가 끝난 것으로 봐요.</div>
+  </div>
+  <button class="primary wide mt" id="run">랠리 자동 분석 시작</button>
+  <button class="wide mt" id="recalc" hidden>바꾼 설정으로 다시 계산</button>
+  <div id="prog" class="mt" hidden><div class="sub sm" id="progT"></div><div class="bar"><i id="progB"></i></div></div>
+ </div>
+</section>
+
+<section class="scr" id="s2">
+ <div class="card" id="resCard">
+  <div class="g2"><div class="met"><span class="sub sm">검출된 랠리</span><b id="mCount">0개</b></div><div class="met"><span class="sub sm" id="mScoreL">현재 스코어</span><b id="mScore">0 : 0</b></div></div>
+  <div class="tl" id="tl"></div>
+  <div class="mu sm">파랑 = 랠리 · 노랑 = 확인 필요</div>
+  <div class="g4 mt" id="filters"></div>
+  <div id="warns"></div>
+  <div id="list"></div>
+  <div id="deleted"></div>
+ </div>
+</section>
+
+<section class="scr" id="s3">
+ <div class="card" id="edCard">
+  <div class="edh"><button id="edPrev" aria-label="이전 랠리">‹</button><div id="edTitle"></div><button id="edNext" aria-label="다음 랠리">›</button></div>
+  <div class="vwrap" id="evw"><video id="ev" playsinline preload="metadata"></video><canvas id="evb"></canvas></div>
+  <div class="hb" id="hb"><div class="hsel" id="hsel"></div><div class="hd" id="hS"></div><div class="hd" id="hE"></div></div>
+  <div class="hrow sub sm"><span id="tS"></span><span>손잡이를 끌어서 조정</span><span id="tE"></span></div>
+  <div class="g2 mt"><button id="edPlay">▶ 구간 재생</button><button id="edAdd">현재 위치에 랠리 추가</button></div>
+  <div class="g2 mt"><button id="edFav">☆ 즐겨찾기</button><button id="edDel" class="danger">이 랠리 삭제</button></div>
+ </div>
+ <div class="card">
+  <div class="frow"><span>대상</span><div class="g2" id="xTarget"></div></div>
+  <div class="frow"><span>순서</span><div class="g2" id="xOrder"></div></div>
+  <div class="frow"><span>랠리 간격</span><div class="g2" id="xGap"></div></div>
+  <div class="frow"><span>점수판 자막</span><div class="g2" id="xBoard"></div></div>
+  <div class="frow"><span>화질</span><div class="g2" id="xQ"></div></div>
+  <div class="mu sm" id="xEst"></div>
+  <div class="g2 mt"><button class="primary" id="xMerge">한 영상으로 합치기</button><button id="xEach">랠리별로 저장</button></div>
+  <div id="xProg" class="mt" hidden><div class="sub sm" id="xProgT"></div><div class="bar"><i id="xProgB"></i></div></div>
+  <div id="xOut"></div>
+ </div>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const LS='rallyCutter.';
+const CORE='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/';
+const DEF={sens:3,minHits:2,pre:3,post:2,gap:3,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:''};
+const DEFX={target:'sel',order:'time',gap:0.5,board:true,q:1080};
+const ld=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem(LS+k)||'{}'))}catch(e){return Object.assign({},d)}};
+const st=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
+const S={file:null,url:null,dur:0,vw:16,vh:9,key:null,set:ld('set',DEF),exp:ld('exp',DEFX),rallies:[],env:null,filter:'all',open:null,edit:0,showDel:false,busy:false,sc:null,win:null};
+const once=(el,ev,ms)=>new Promise(res=>{let t;const f=()=>{clearTimeout(t);res(true)};el.addEventListener(ev,f,{once:true});if(ms)t=setTimeout(()=>{el.removeEventListener(ev,f);res(false)},ms)});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tf=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+const live=()=>S.rallies.filter(r=>!r.del);
+const num=r=>live().indexOf(r)+1;
+const baseName=()=>(S.file?S.file.name.replace(/\.[^.]+$/,''):'경기').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'경기';
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
+function save(){if(S.key)st('r:'+S.key,S.rallies.map(({th,...r})=>r))}
+async function wake(){try{return await navigator.wakeLock.request('screen')}catch(e){return null}}
+
+/* ---------- 화면 전환 ---------- */
+function show(n){S.step=n;document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id==='s'+n));document.querySelectorAll('.steps button').forEach(b=>b.classList.toggle('on',+b.dataset.s===n));if(n!==2)pausePv();if(n===3)renderEditor();else $('ev').pause();window.scrollTo(0,0)}
+document.querySelectorAll('.steps button').forEach(b=>b.onclick=()=>show(+b.dataset.s));
+
+/* ---------- 1. 설정 ---------- */
+const SENS=['','낮음','조금 낮음','보통','조금 높음','높음'];
+const lab={sens:v=>SENS[v],minHits:v=>v+'타',pre:v=>v+'초',post:v=>v+'초',gap:v=>v+'초'};
+for(const k of Object.keys(lab)){const el=$(k);el.value=S.set[k];$(k+'V').textContent=lab[k](+el.value);el.oninput=()=>{S.set[k]=+el.value;$(k+'V').textContent=lab[k](S.set[k]);st('set',S.set)}}
+function scoringLabel(){$('scoring').textContent=S.set.scoring==='noad'?'노애드':'듀스'}
+scoringLabel();
+$('scoring').onclick=()=>{S.set.scoring=S.set.scoring==='noad'?'deuce':'noad';scoringLabel();st('set',S.set);renderAll();toast(S.set.scoring==='noad'?'노애드: 40-40에서 다음 포인트로 게임이 끝나요':'듀스: 2포인트 앞서야 게임이 끝나요')};
+for(const k of['tA','tB','fA','fB']){const el=$(k);el.value=S.set[k];el.onchange=()=>{let v=el.value.trim();if(k[0]==='f')v=v.replace(/\D/g,'');if(k[0]==='t'&&!v)v=DEF[k];el.value=v;S.set[k]=v;st('set',S.set);renderAll()}}
+$('advBtn').onclick=()=>{const a=$('adv');a.hidden=!a.hidden;$('advBtn').textContent=(a.hidden?'▾':'▴')+' 고급 설정';if(!a.hidden)requestAnimationFrame(()=>a.scrollIntoView({behavior:'smooth',block:'nearest'}))};
+function prog(t,p){$('prog').hidden=false;$('progT').textContent=t+(p!=null?` ${Math.round(p*100)}%`:'');$('progB').style.width=Math.round((p||0)*100)+'%'}
+
+$('fpick').onclick=()=>{if(S.busy)return toast('작업이 끝난 뒤에 바꿀 수 있어요');$('finput').click()};
+$('finput').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setFile(f)};
+async function setFile(f){
+ if(S.url)URL.revokeObjectURL(S.url);
+ S.file=f;S.url=URL.createObjectURL(f);S.key=f.name+'|'+f.size+'|'+f.lastModified;S.env=null;S.open=null;S.edit=0;S.win=null;
+ const v=document.createElement('video');v.muted=true;v.preload='auto';v.src=S.url;
+ const ok=await once(v,'loadedmetadata',15000);
+ if(!ok||!isFinite(v.duration)){toast('이 영상을 읽지 못했어요');return}
+ S.dur=v.duration;S.vw=v.videoWidth||16;S.vh=v.videoHeight||9;
+ $('fname').textContent=f.name;
+ $('fmeta').textContent=`${Math.round(S.dur/60)}분 · ${Math.min(S.vw,S.vh)}p · ${(f.size/1e9).toFixed(1)}GB`;
+ v.currentTime=Math.min(30,S.dur/10);if(await once(v,'seeked',5000))$('fth').src=grab(v,128,80);
+ v.removeAttribute('src');v.load();
+ for(const id of['evw'])$(id).style.aspectRatio=S.vw+'/'+S.vh;
+ $('ev').src=S.url;
+ const saved=localStorage.getItem(LS+'r:'+S.key);
+ S.rallies=saved?JSON.parse(saved):[];
+ $('recalc').hidden=true;
+ renderAll();
+ if(saved){toast('이전 분석 결과를 불러왔어요');makeThumbs()}
+}
+function grab(v,W,H){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const r=Math.max(W/v.videoWidth,H/v.videoHeight),w=v.videoWidth*r,h=v.videoHeight*r;x.drawImage(v,(W-w)/2,(H-h)/2,w,h);return c.toDataURL('image/jpeg',.6)}
+
+/* ---------- ffmpeg 엔진 (워커, 원본은 복사하지 않고 연결만) ---------- */
+const WSRC=`let ff=null;
+self.onmessage=async e=>{const m=e.data;try{
+if(m.t==='load'){importScripts(m.core);ff=await self.createFFmpegCore({mainScriptUrlOrBlob:m.core+'#'+btoa(JSON.stringify({wasmURL:m.wasm}))});ff.setLogger(d=>self.postMessage({t:'log',msg:d&&d.message||''}));ff.setProgress(()=>{});self.postMessage({id:m.id})}
+else if(m.t==='mount'){try{ff.FS.unmount('/in')}catch(_){}try{ff.FS.mkdir('/in')}catch(_){}ff.FS.mount(ff.FS.filesystems.WORKERFS,{files:[m.file]},'/in');self.postMessage({id:m.id,name:'/in/'+m.file.name})}
+else if(m.t==='exec'){ff.setTimeout(-1);ff.exec(...m.args);const r=ff.ret;ff.reset();self.postMessage({id:m.id,ret:r})}
+else if(m.t==='read'){const d=ff.FS.readFile(m.p);self.postMessage({id:m.id,data:d},[d.buffer])}
+else if(m.t==='write'){ff.FS.writeFile(m.p,m.data);self.postMessage({id:m.id})}
+else if(m.t==='rm'){try{ff.FS.unlink(m.p)}catch(_){}self.postMessage({id:m.id})}
+}catch(err){self.postMessage({id:m.id,err:String(err&&err.message||err)})}};`;
+let FF=null;
+async function fetchURL(url,type,onP){const r=await fetch(url);if(!r.ok)throw new Error('분석 엔진을 내려받지 못했어요. 인터넷 연결을 확인해 주세요');const total=+r.headers.get('content-length')||0;const rd=r.body.getReader();const parts=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(onP&&total)onP(got/total)}return URL.createObjectURL(new Blob(parts,{type}))}
+async function engine(onP){
+ if(FF)return FF;
+ const core=await fetchURL(CORE+'ffmpeg-core.js','text/javascript');
+ const wasm=await fetchURL(CORE+'ffmpeg-core.wasm','application/wasm',onP);
+ const w=new Worker(URL.createObjectURL(new Blob([WSRC],{type:'text/javascript'})));
+ const pend=new Map();let seq=0;const L={log:null};
+ w.onmessage=e=>{const m=e.data;if(m.t==='log'){if(L.log)L.log(m.msg);return}const p=pend.get(m.id);if(!p)return;pend.delete(m.id);m.err?p.rej(new Error(m.err)):p.res(m)};
+ w.onerror=e=>{for(const p of pend.values())p.rej(new Error('분석 엔진 오류'));pend.clear()};
+ const call=(msg,tr)=>new Promise((res,rej)=>{const id=++seq;pend.set(id,{res,rej});w.postMessage(Object.assign({},msg,{id}),tr||[])});
+ await call({t:'load',core,wasm});
+ FF={call,L};return FF;
+}
+
+/* ---------- 분석 ---------- */
+$('run').onclick=analyze;
+async function analyze(){
+ if(S.busy)return toast('작업 중이에요');
+ if(!S.file)return toast('먼저 영상을 선택해 주세요');
+ if(edited()&&!confirm('다시 분석하면 입력한 점수와 수정 내용이 사라져요. 계속할까요?'))return;
+ S.busy=true;const wl=await wake();
+ try{
+  prog('분석 엔진 준비 중 (처음 한 번 약 30MB)',0);
+  const ff=await engine(p=>prog('분석 엔진 내려받는 중',p*0.15));
+  const mp=await ff.call({t:'mount',file:S.file});
+  ff.L.log=msg=>{const m=/time=(\d+):(\d+):([\d.]+)/.exec(msg);if(m){const t=+m[1]*3600+ +m[2]*60+ +m[3];prog('소리 추출 중',0.15+0.75*Math.min(1,t/S.dur))}};
+  prog('소리 추출 중',0.15);
+  const r=await ff.call({t:'exec',args:['-i',mp.name,'-vn','-ac','1','-ar','8000','-f','s16le','/a.pcm']});
+  ff.L.log=null;
+  if(r.ret!==0)throw new Error('영상에서 소리를 추출하지 못했어요');
+  const d=(await ff.call({t:'read',p:'/a.pcm'})).data;await ff.call({t:'rm',p:'/a.pcm'});
+  prog('타구음 찾는 중',0.92);await sleep(30);
+  S.env=envelope(new Int16Array(d.buffer,d.byteOffset,d.byteLength>>1),8000);
+  S.rallies=build(onsets(S.env));save();S.open=null;S.edit=0;S.filter='all';
+  $('recalc').hidden=false;renderAll();
+  prog('썸네일 만드는 중',0.96);await makeThumbs();prog('완료',1);
+  toast(`랠리 ${live().length}개를 찾았어요`);show(2);
+ }catch(e){console.error(e);toast(e.message||'분석에 실패했어요');$('prog').hidden=true}
+ finally{S.busy=false;if(wl)wl.release().catch(()=>{})}
+}
+$('recalc').onclick=()=>{if(!S.env)return;if(edited()&&!confirm('다시 계산하면 입력한 점수와 수정 내용이 사라져요. 계속할까요?'))return;S.rallies=build(onsets(S.env));save();S.open=null;S.edit=0;renderAll();makeThumbs();toast(`랠리 ${live().length}개를 찾았어요`)};
+const edited=()=>S.rallies.some(r=>r.win||r.man||r.fav||r.del||r.moved);
+
+/* 8ms 단위 고음역 에너지(dB)와 주변 소음 기준선 */
+function envelope(x,sr){
+ const hop=64,n=Math.floor(x.length/hop),db=new Float32Array(n);let prev=0;
+ for(let i=0;i<n;i++){let s=0;const o=i*hop;for(let j=0;j<hop;j++){const v=x[o+j],y=v-0.97*prev;prev=v;s+=y*y}db[i]=10*Math.log10(s/hop+1)}
+ const B=Math.round(0.5*sr/hop),nb=Math.ceil(n/B),med=new Float32Array(nb);
+ for(let b=0;b<nb;b++){const a=Array.from(db.subarray(b*B,Math.min(n,(b+1)*B))).sort((p,q)=>p-q);med[b]=a[a.length>>1]||0}
+ const base=new Float32Array(n);
+ for(let i=0;i<n;i++){const b=Math.floor(i/B);base[i]=Math.min(med[Math.max(0,b-1)],med[b],med[Math.min(nb-1,b+1)])}
+ return{db,base,fps:sr/hop};
+}
+const THR=[0,16,13,10.5,8.5,7];
+function onsets(env){
+ const{db,base,fps}=env,thr=THR[S.set.sens],ref=Math.round(0.25*fps),L=6,out=[];let last=-1e9;
+ for(let i=L;i<db.length-L;i++){
+  if(db[i]-base[i]<thr||db[i]-db[i-3]<thr*0.5)continue;
+  let pk=true;for(let k=1;k<=L;k++)if(db[i-k]>db[i]||db[i+k]>db[i]){pk=false;break}
+  if(!pk||i-last<ref)continue;out.push(i/fps);last=i;
+ }
+ return out;
+}
+function build(ons){
+ const{gap,minHits,pre,post}=S.set,groups=[];let g=[];
+ for(const t of ons){if(g.length&&t-g[g.length-1]>gap){groups.push(g);g=[]}g.push(t)}
+ if(g.length)groups.push(g);
+ const m=[];
+ for(const g of groups){
+  if(g.length<minHits)continue;
+  let good=0;for(let i=1;i<g.length;i++){const v=g[i]-g[i-1];if(v>=0.4&&v<=3)good++}
+  const conf=g.length>1?good/(g.length-1):0;
+  const r={s:Math.max(0,g[0]-pre),e:Math.min(S.dur,g[g.length-1]+post),f:g[0],l:g[g.length-1],hits:g.length,review:g.length<=3||conf<0.6};
+  const p=m[m.length-1];
+  if(p&&r.s<=p.e){p.e=Math.max(p.e,r.e);p.l=r.l;p.hits+=r.hits;p.review=p.review&&r.review}else m.push(r);
+ }
+ return m.map(r=>({id:uid(),s:+r.s.toFixed(2),e:+r.e.toFixed(2),f:+r.f.toFixed(2),l:+r.l.toFixed(2),hits:r.hits,review:r.review,sel:true,fav:false,win:null,del:false}));
+}
+async function makeThumbs(){
+ if(!S.url)return;const url=S.url;
+ const v=document.createElement('video');v.muted=true;v.preload='auto';v.src=url;
+ if(!await once(v,'loadedmetadata',10000))return;
+ for(const r of S.rallies){
+  if(r.th||S.url!==url)continue;
+  v.currentTime=Math.min(r.e,(r.f??r.s)+0.2);
+  if(!await once(v,'seeked',4000))continue;
+  r.th=grab(v,128,80);
+  const img=document.querySelector(`img[data-th="${r.id}"]`);if(img)img.src=r.th;
+ }
+ v.removeAttribute('src');v.load();
+}
+
+/* ---------- 점수 계산 ---------- */
+function point(s,w){
+ const o=1-w;s.p[w]++;let won;
+ if(s.tb)won=s.p[w]>=7&&s.p[w]-s.p[o]>=2;
+ else if(S.set.scoring==='noad')won=s.p[w]>=4;
+ else won=s.p[w]>=4&&s.p[w]-s.p[o]>=2;
+ if(!won)return false;
+ s.g[w]++;s.p=[0,0];
+ const setWon=s.tb||(s.g[w]>=6&&s.g[w]-s.g[o]>=2);s.tb=false;
+ if(setWon){s.sets.push([...s.g]);s.g=[0,0];return'set'}
+ if(s.g[0]===6&&s.g[1]===6)s.tb=true;
+ return'game';
+}
+const snap=s=>({g:[...s.g],p:[...s.p],tb:s.tb,sets:s.sets.map(x=>[...x])});
+function scoreRun(){
+ const res={},s={g:[0,0],p:[0,0],tb:false,sets:[]};let stop=false,n=0;
+ for(const r of live()){
+  if(r.win==='X'){res[r.id]={x:1};continue}
+  n++;
+  if(stop||!r.win){res[r.id]={wait:stop,before:stop?null:snap(s)};stop=true;continue}
+  const before=snap(s),w=r.win==='A'?0:1,ended=point(s,w);
+  res[r.id]={before,after:snap(s),ended,w};
+ }
+ return{res,s,done:!stop&&n>0,entered:live().filter(r=>r.win==='A'||r.win==='B').length,total:n};
+}
+function pl(s){
+ if(s.tb)return[String(s.p[0]),String(s.p[1])];
+ const P=['0','15','30','40'],[a,b]=s.p;
+ if(a>=3&&b>=3){if(S.set.scoring==='noad'||a===b)return['40','40'];return a>b?['AD','40']:['40','AD']}
+ return[P[Math.min(a,3)],P[Math.min(b,3)]];
+}
+const pts=s=>pl(s).join('-');
+function scoreText(sr){
+ if(!sr)return'';if(sr.x)return'포인트 아님 (제외)';if(sr.wait)return'이전 포인트 입력 후 계산';
+ const b=sr.before,g=`게임 ${b.g[0]}-${b.g[1]}${b.tb?' · 타이브레이크':''} · `;
+ if(!sr.after)return g+pts(b);
+ if(sr.ended)return g+pts(b)+` → ${sr.w===0?S.set.tA:S.set.tB} ${sr.ended==='set'?'세트':'게임'}`;
+ return g+pts(b)+' → '+pts(sr.after);
+}
+function reviews(sc){
+ const W=[],L=live();
+ for(let i=0;i<L.length-1;i++){
+  const r=L[i],nx=L[i+1],raw=(nx.f??nx.s)-(r.l??r.e),gp=nx.s-r.e;
+  if(raw<8&&nx.win!=='X'&&r.win!=='X')W.push({id:nx.id,msg:`#${i+1}과 #${i+2} 사이가 ${Math.max(0,Math.round(raw))}초뿐이에요. 한 랠리가 둘로 나뉘었을 수 있어요.`});
+  const sr=sc.res[r.id];
+  if(gp>=60&&sr&&sr.after&&!sr.ended)W.push({id:r.id,msg:`#${i+1} 뒤에 ${Math.round(gp)}초 공백이 있는데 게임 중간이에요. 랠리가 빠졌거나 점수 입력이 틀렸을 수 있어요.`});
+ }
+ return W;
+}
+
+/* ---------- 2. 결과 ---------- */
+const pv=document.createElement('video');pv.playsInline=true;pv.preload='metadata';
+let pvSeg=null;
+pv.ontimeupdate=()=>{if(pvSeg&&pv.currentTime>=pvSeg.e)pv.pause()};
+pv.onclick=()=>{if(pv.paused){if(pvSeg&&(pv.currentTime>=pvSeg.e||pv.currentTime<pvSeg.s))pv.currentTime=pvSeg.s;pv.play()}else pv.pause()};
+function pausePv(){pv.pause()}
+
+function renderAll(){S.sc=scoreRun();renderStats();renderTimeline();renderFilters();renderWarns();renderList();renderExport();if(S.step===3)renderEditor()}
+function renderStats(){
+ const L=live(),sc=S.sc;$('mCount').textContent=L.length+'개';
+ const s=sc.s;$('mScore').textContent=`${s.g[0]} : ${s.g[1]}`;
+ $('mScoreL').textContent=s.sets.length?`현재 스코어 (${s.sets.map(x=>x.join('-')).join(', ')})`:'현재 스코어';
+}
+function renderTimeline(){
+ const tl=$('tl');if(!S.dur){tl.innerHTML='';return}
+ tl.innerHTML=live().map(r=>`<i data-id="${r.id}" class="${r.review&&!r.win?'w':''}" style="left:${(r.s/S.dur*100).toFixed(2)}%;width:${((r.e-r.s)/S.dur*100).toFixed(2)}%"></i>`).join('');
+}
+$('tl').onclick=e=>{const i=e.target.closest('i');if(i){S.filter='all';openCard(i.dataset.id)}};
+function filtered(){
+ let it=live().map((r,i)=>({r,n:i+1}));
+ if(S.filter==='long')it=it.filter(o=>o.r.hits>=8).sort((a,b)=>b.r.hits-a.r.hits);
+ if(S.filter==='rev')it=it.filter(o=>o.r.review&&!o.r.win);
+ if(S.filter==='fav')it=it.filter(o=>o.r.fav);
+ return it;
+}
+function renderFilters(){
+ const L=live(),c={all:L.length,long:L.filter(r=>r.hits>=8).length,rev:L.filter(r=>r.review&&!r.win).length,fav:L.filter(r=>r.fav).length};
+ const F=[['all','전체'],['long','긴 랠리'],['rev','확인 '+c.rev],['fav','즐겨찾기 '+c.fav]];
+ $('filters').innerHTML=F.map(([k,t])=>`<button class="chip ${S.filter===k?'on':''}" data-f="${k}">${t}</button>`).join('');
+}
+$('filters').onclick=e=>{const b=e.target.closest('[data-f]');if(b){S.filter=b.dataset.f;S.open=null;renderFilters();renderList()}};
+function renderWarns(){
+ const sc=S.sc,W=reviews(sc);let h='';
+ const fA=S.set.fA,fB=S.set.fB;
+ if(sc.total)h+=`<div class="sub sm mt">포인트 입력 ${sc.entered}/${sc.total}</div>`;
+ if(fA!==''&&fB!==''&&sc.done){
+  const got=sc.s.sets.length?sc.s.sets[0]:sc.s.g;
+  if(+got[0]===+fA&&+got[1]===+fB)h+=`<div class="obox">✓ 최종 스코어 ${fA}:${fB}와 일치해요.</div>`;
+  else h+=`<div class="wbox">⚠ 입력한 포인트로는 ${got[0]}:${got[1]}인데 최종 스코어는 ${fA}:${fB}예요. 빠지거나 잘못 들어간 랠리가 있어요.</div>`;
+ }
+ h+=W.slice(0,5).map(w=>`<div class="wbox" data-go="${w.id}">⚠ ${esc(w.msg)}</div>`).join('');
+ if(W.length>5)h+=`<div class="mu sm">외 ${W.length-5}건</div>`;
+ $('warns').innerHTML=h;
+}
+$('warns').onclick=e=>{const b=e.target.closest('[data-go]');if(b){S.filter='all';renderFilters();openCard(b.dataset.go)}};
+function winUI(r){
+ const A=esc(S.set.tA),B=esc(S.set.tB);
+ if(r.win==='A')return`<button class="chip ok" data-a="win" data-v="">${A}</button>`;
+ if(r.win==='B')return`<button class="chip bad" data-a="win" data-v="">${B}</button>`;
+ if(r.win==='X')return`<button class="chip x" data-a="win" data-v="">제외</button>`;
+ return`<div class="wb2"><button data-a="win" data-v="A">${A}</button><button data-a="win" data-v="B">${B}</button></div>`;
+}
+function renderList(){
+ const box=$('list');
+ if(!S.file&&!S.rallies.length){box.innerHTML='<div class="empty">먼저 1단계에서 영상을 분석해 주세요</div>';$('deleted').innerHTML='';return}
+ if(S.file&&!S.rallies.length){box.innerHTML='<div class="empty">아직 찾은 랠리가 없어요</div>';$('deleted').innerHTML='';return}
+ const it=filtered(),sc=S.sc;
+ if(pv.parentNode)pv.parentNode.removeChild(pv);
+ box.innerHTML=it.length?it.map(({r,n})=>{
+  const open=S.open===r.id;
+  return`<div class="rc ${r.sel?'':'dim'}" id="rc-${r.id}" data-id="${r.id}">
+<div class="rh" data-a="open"><img class="th" data-th="${r.id}" alt="" ${r.th?`src="${r.th}"`:''}>
+<div class="grow"><div class="rt">#${n} · ${Math.round(r.e-r.s)}초 <span class="sub sm">${r.hits?r.hits+'타':'직접 추가'}</span>${r.fav?' ★':''}${r.review&&!r.win?'<span class="tag">확인</span>':''}</div>
+<div class="sub sm">${esc(scoreText(sc.res[r.id]))}</div></div>${winUI(r)}</div>
+${open?`<div class="rx"><div class="vwrap" style="aspect-ratio:${S.vw}/${S.vh}" id="pvw"></div>
+<div class="g2 mt"><button data-a="x">${r.win==='X'?'포인트로 되돌리기':'포인트 아님 (제외)'}</button><button data-a="fav">${r.fav?'★ 즐겨찾기 해제':'☆ 즐겨찾기'}</button></div>
+<div class="g2 mt"><button data-a="sel">${r.sel?'✓ 내보내기 포함':'내보내기 제외됨'}</button><button data-a="edit">편집 →</button></div></div>`:''}</div>`}).join(''):'<div class="empty">해당하는 랠리가 없어요</div>';
+ if(S.open){const w=$('pvw'),r=S.rallies.find(x=>x.id===S.open);if(w&&r){w.appendChild(pv);if(pv.src!==S.url)pv.src=S.url;pvSeg={s:r.s,e:r.e}}}
+ const D=S.rallies.filter(r=>r.del);
+ $('deleted').innerHTML=D.length?`<button class="fold mt" id="delBtn">${S.showDel?'▴':'▾'} 삭제된 랠리 ${D.length}개</button>${S.showDel?`<div id="delList">${D.map(r=>`<div class="out"><span>${tf(r.s)} · ${Math.round(r.e-r.s)}초</span><span></span><button data-restore="${r.id}">복구</button></div>`).join('')}</div>`:''}`:'';
+}
+function openCard(id){
+ S.open=id;renderList();
+ const r=S.rallies.find(x=>x.id===id);
+ requestAnimationFrame(()=>{const el=$('rc-'+id);if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'})});
+ if(r){pv.currentTime=r.s;pv.play().catch(()=>{})}
+}
+$('list').onclick=e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const card=b.closest('.rc');if(!card)return;const id=card.dataset.id,r=S.rallies.find(x=>x.id===id),a=b.dataset.a;
+ if(a==='open'){if(S.open===id){S.open=null;pv.pause();renderList()}else openCard(id);return}
+ if(a==='win'){
+  const wasOpen=S.open===id;r.win=b.dataset.v||null;if(r.win)r.review=false;save();renderAll();
+  if(wasOpen&&r.win){const L=filtered().map(o=>o.r),i=L.indexOf(r),nx=L.slice(i+1).find(x=>!x.win);if(nx)openCard(nx.id);else{S.open=null;pv.pause();renderList()}}
+  return;
+ }
+ if(a==='x'){r.win=r.win==='X'?null:'X';save();renderAll();return}
+ if(a==='fav'){r.fav=!r.fav;save();renderAll();return}
+ if(a==='sel'){r.sel=!r.sel;save();renderAll();return}
+ if(a==='edit'){S.edit=live().indexOf(r);pv.pause();show(3)}
+};
+$('deleted').onclick=e=>{
+ if(e.target.id==='delBtn'){S.showDel=!S.showDel;renderList();if(S.showDel)requestAnimationFrame(()=>{const d=$('delList');if(d)d.scrollIntoView({behavior:'smooth',block:'nearest'})});return}
+ const b=e.target.closest('[data-restore]');if(b){const r=S.rallies.find(x=>x.id===b.dataset.restore);r.del=false;save();renderAll();toast('랠리를 복구했어요')}
+};
+
+/* ---------- 3. 편집 ---------- */
+const ev=$('ev');let evSeg=null;
+ev.ontimeupdate=()=>{if(evSeg&&ev.currentTime>=evSeg.e){ev.pause();evSeg=null}};
+function curEd(){const L=live();if(!L.length)return null;S.edit=Math.max(0,Math.min(S.edit,L.length-1));return L[S.edit]}
+function renderEditor(){
+ const r=curEd(),card=$('edCard');
+ card.style.display=r?'':'none';if(!r)return;
+ if(!S.win||S.win.id!==r.id){S.win={id:r.id,ws:Math.max(0,r.s-15),we:Math.min(S.dur,r.e+15)};if(ev.src&&ev.readyState)ev.currentTime=r.s;else if(S.url){ev.src=S.url;ev.addEventListener('loadedmetadata',()=>{ev.currentTime=r.s},{once:true})}}
+ $('edTitle').textContent=`#${S.edit+1} / ${live().length} · ${Math.round(r.e-r.s)}초`;
+ placeHandles(r);$('edFav').textContent=r.fav?'★ 즐겨찾기 해제':'☆ 즐겨찾기';drawPreviewBoard(r);
+}
+function placeHandles(r){
+ const{ws,we}=S.win,p=t=>((t-ws)/(we-ws)*100).toFixed(2)+'%';
+ $('hS').style.left=p(r.s);$('hE').style.left=p(r.e);$('hsel').style.left=p(r.s);$('hsel').style.width=((r.e-r.s)/(we-ws)*100).toFixed(2)+'%';
+ $('tS').textContent='시작 '+tf(r.s);$('tE').textContent='끝 '+tf(r.e);
+}
+function drawPreviewBoard(r){
+ const c=$('evb'),W=640,H=Math.round(640*S.vh/S.vw);c.width=W;c.height=H;const x=c.getContext('2d');x.clearRect(0,0,W,H);
+ const b=S.sc&&S.sc.res[r.id];if(S.exp.board&&b&&b.before)drawBoard(x,W,H,b.before);
+}
+let seekRaf=0;
+for(const[hid,key]of[['hS','s'],['hE','e']]){
+ const h=$(hid);
+ h.onpointerdown=e=>{e.preventDefault();h.setPointerCapture(e.pointerId);ev.pause();evSeg=null};
+ h.onpointermove=e=>{
+  if(!h.hasPointerCapture(e.pointerId))return;
+  const r=curEd(),rc=$('hb').getBoundingClientRect(),{ws,we}=S.win;
+  let t=ws+Math.max(0,Math.min(1,(e.clientX-rc.left)/rc.width))*(we-ws);
+  if(key==='s')t=Math.min(t,r.e-1);else t=Math.max(t,r.s+1);
+  r[key]=+t.toFixed(2);r.moved=true;placeHandles(r);
+  cancelAnimationFrame(seekRaf);seekRaf=requestAnimationFrame(()=>{ev.currentTime=t});
+ };
+ h.onpointerup=h.onpointercancel=e=>{if(h.hasPointerCapture(e.pointerId))h.releasePointerCapture(e.pointerId);const r=curEd();if(r){r.th=null;S.rallies.sort((a,b)=>a.s-b.s);save();renderAll();makeThumbs()}};
+}
+$('edPrev').onclick=()=>{S.edit=Math.max(0,S.edit-1);renderEditor()};
+$('edNext').onclick=()=>{S.edit=Math.min(live().length-1,S.edit+1);renderEditor()};
+$('edPlay').onclick=()=>{const r=curEd();if(!r)return;evSeg={s:r.s,e:r.e};ev.currentTime=r.s;ev.play().catch(()=>{})};
+$('edFav').onclick=()=>{const r=curEd();if(!r)return;r.fav=!r.fav;save();renderAll()};
+$('edDel').onclick=()=>{const r=curEd();if(!r)return;r.del=true;S.win=null;save();renderAll();renderEditor();toast('삭제했어요. 2단계 목록 맨 아래에서 복구할 수 있어요')};
+$('edAdd').onclick=()=>{
+ if(!S.url)return toast('먼저 영상을 선택해 주세요');
+ const t=ev.currentTime||0;
+ const r={id:uid(),s:+Math.max(0,t-2).toFixed(2),e:+Math.min(S.dur,t+10).toFixed(2),f:t,l:t+8,hits:0,review:false,sel:true,fav:false,win:null,del:false,man:true};
+ S.rallies.push(r);S.rallies.sort((a,b)=>a.s-b.s);S.edit=live().indexOf(r);S.win=null;save();renderAll();renderEditor();makeThumbs();
+ toast('랠리를 추가했어요. 손잡이로 구간을 맞춰 주세요');
+};
+
+/* ---------- 점수판 ---------- */
+function drawBoard(x,W,H,s){
+ const k=Math.min(W,H)/720,fs=Math.round(22*k),pad=10*k,rh=fs*1.5,names=[S.set.tA,S.set.tB],p=pl(s);
+ x.font=`600 ${fs}px sans-serif`;x.textBaseline='alphabetic';
+ const nw=Math.max(...names.map(n=>x.measureText(n).width)),cw=fs*1.7,bw=pad*3+nw+cw*2,bh=rh*2+pad,X=16*k,Y=16*k;
+ x.fillStyle='rgba(12,16,24,.8)';if(x.roundRect){x.beginPath();x.roundRect(X,Y,bw,bh,6*k);x.fill()}else x.fillRect(X,Y,bw,bh);
+ for(let i=0;i<2;i++){
+  const y=Y+pad/2+rh*i+rh*0.72;
+  x.textAlign='left';x.fillStyle='#fff';x.fillText(names[i],X+pad,y);
+  x.textAlign='center';x.fillText(String(s.g[i]),X+pad*2+nw+cw*0.5,y);
+  x.fillStyle='#ffd34d';x.fillText(p[i],X+pad*2+nw+cw*1.5,y);
+ }
+ if(s.tb){x.font=`600 ${Math.round(fs*0.6)}px sans-serif`;x.textAlign='left';x.fillStyle='#ffd34d';x.fillText('타이브레이크',X,Y+bh+fs*0.8)}
+}
+
+/* ---------- 내보내기 ---------- */
+const XO={target:[['sel','선택'],['fav','즐겨찾기']],order:[['time','시간순'],['long','긴 랠리순']],gap:[[0,'없음'],[0.5,'0.5초']],board:[[true,'켜기'],[false,'끄기']],q:[[720,'720p 빠름'],[1080,'1080p']]};
+const XID={target:'xTarget',order:'xOrder',gap:'xGap',board:'xBoard',q:'xQ'};
+function xList(){
+ let L=live().filter(r=>S.exp.target==='fav'?r.fav:r.sel);
+ if(S.exp.order==='long')L=[...L].sort((a,b)=>b.hits-a.hits);
+ return L;
+}
+const fastMode=()=>!S.exp.board&&!S.exp.gap;
+function renderExport(){
+ const L=live();
+ for(const k in XO)$(XID[k]).innerHTML=XO[k].map(([v,t])=>{
+  let lbl=t;if(k==='target')lbl+=` ${L.filter(r=>v==='fav'?r.fav:r.sel).length}개`;
+  return`<button class="chip ${S.exp[k]===v?'on':''}" data-k="${k}" data-v="${v}">${lbl}</button>`}).join('');
+ const xs=xList(),tot=xs.reduce((a,r)=>a+r.e-r.s,0)+(S.exp.gap*Math.max(0,xs.length-1));
+ $('xEst').textContent=!xs.length?'내보낼 랠리가 없어요':fastMode()?`총 ${tf(tot)} · 원본 화질 그대로 빠르게 잘라요 (화질 설정은 쓰지 않아요)`:`총 ${tf(tot)} · 자막과 간격을 넣으려고 재생하면서 녹화해요. 약 ${Math.max(1,Math.round(tot/60))}분 걸리고, 그동안 화면을 켜 두세요`;
+}
+for(const k in XID)$(XID[k]).onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const raw=b.dataset.v;S.exp[k]=k==='board'?raw==='true':(k==='gap'||k==='q')?+raw:raw;st('exp',S.exp);renderExport();if(S.step===3){const r=curEd();if(r)drawPreviewBoard(r)}};
+function xprog(t,p){$('xProg').hidden=false;$('xProgT').textContent=t+(p!=null?` ${Math.round(p*100)}%`:'');$('xProgB').style.width=Math.round((p||0)*100)+'%'}
+$('xMerge').onclick=()=>doExport(true);
+$('xEach').onclick=()=>doExport(false);
+let outs=[];
+async function doExport(merge){
+ if(S.busy)return toast('작업 중이에요');
+ if(!S.file)return toast('먼저 영상을 선택해 주세요');
+ const L=xList();if(!L.length)return toast('내보낼 랠리가 없어요');
+ const fast=fastMode();const ac=fast?null:new AudioContext();
+ S.busy=true;const wl=await wake();outs=[];$('xOut').innerHTML='';
+ try{
+  if(fast)await ffExport(L,merge);else await recExport(L,merge,ac);
+  xprog('완료',1);toast('영상을 만들었어요');
+ }catch(e){console.error(e);toast(e.message||'내보내기에 실패했어요');$('xProg').hidden=true}
+ finally{S.busy=false;if(ac)ac.close().catch(()=>{});if(wl)wl.release().catch(()=>{})}
+}
+function addOut(blob,name){
+ outs.push({blob,name});saveBlob(blob,name);
+ $('xOut').innerHTML=outs.map((o,i)=>`<div class="out"><span>${esc(o.name)} · ${(o.blob.size/1e6).toFixed(0)}MB</span><button data-dl="${i}">저장</button><button data-sh="${i}">공유</button></div>`).join('');
+}
+function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+$('xOut').onclick=async e=>{
+ const d=e.target.closest('[data-dl]'),s=e.target.closest('[data-sh]');
+ if(d){const o=outs[+d.dataset.dl];saveBlob(o.blob,o.name)}
+ if(s){const o=outs[+s.dataset.sh],f=new File([o.blob],o.name,{type:o.blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else toast('이 기기에서는 공유를 쓸 수 없어요. 저장을 눌러 주세요')}
+};
+async function ffExport(L,merge){
+ const ff=await engine(p=>xprog('분석 엔진 내려받는 중',p*0.1));
+ const mp=await ff.call({t:'mount',file:S.file});
+ const cut=async(r,out)=>{const a=await ff.call({t:'exec',args:['-ss',r.s.toFixed(2),'-i',mp.name,'-t',(r.e-r.s).toFixed(2),'-map','0:v:0','-map','0:a:0?','-c','copy','-avoid_negative_ts','make_zero',out]});if(a.ret!==0)throw new Error('영상을 자르지 못했어요')};
+ const base=baseName();let done=0;
+ if(!merge){
+  for(const r of L){xprog(`자르는 중 ${done+1}/${L.length}`,done/L.length);await cut(r,'/c.mp4');const d=(await ff.call({t:'read',p:'/c.mp4'})).data;await ff.call({t:'rm',p:'/c.mp4'});addOut(new Blob([d],{type:'video/mp4'}),`${base} 랠리 ${num(r)}.mp4`);done++}
+  return;
+ }
+ const bps=S.file.size/S.dur,LIM=450e6,parts=[];let part=[],size=0;
+ for(const r of L){const sz=(r.e-r.s)*bps;if(part.length&&size+sz>LIM){parts.push(part);part=[];size=0}part.push(r);size+=sz}
+ if(part.length)parts.push(part);
+ for(let pi=0;pi<parts.length;pi++){
+  const names=[];
+  for(const r of parts[pi]){const nm=`/c${names.length}.mp4`;xprog(`자르는 중 ${done+1}/${L.length}`,done/L.length*0.9);await cut(r,nm);names.push(nm);done++}
+  xprog('합치는 중',0.92);
+  await ff.call({t:'write',p:'/l.txt',data:new TextEncoder().encode(names.map(n=>`file '${n}'`).join('\n'))});
+  const a=await ff.call({t:'exec',args:['-f','concat','-safe','0','-i','/l.txt','-c','copy','/o.mp4']});
+  for(const n of names)await ff.call({t:'rm',p:n});await ff.call({t:'rm',p:'/l.txt'});
+  if(a.ret!==0)throw new Error('영상을 합치지 못했어요');
+  const d=(await ff.call({t:'read',p:'/o.mp4'})).data;await ff.call({t:'rm',p:'/o.mp4'});
+  addOut(new Blob([d],{type:'video/mp4'}),parts.length>1?`${base} 랠리 모음 ${pi+1}.mp4`:`${base} 랠리 모음.mp4`);
+ }
+ if(parts.length>1)toast(`용량이 커서 ${parts.length}개 파일로 나눴어요`);
+}
+async function recExport(L,merge,ac){
+ const v=document.createElement('video');v.playsInline=true;v.preload='auto';v.src=S.url;
+ if(!await once(v,'loadedmetadata',15000))throw new Error('영상을 열지 못했어요');
+ const vw=v.videoWidth,vh=v.videoHeight,q=Math.min(S.exp.q,Math.min(vw,vh));
+ let W,H;if(vw>=vh){H=q;W=Math.round(q*vw/vh/2)*2}else{W=q;H=Math.round(q*vh/vw/2)*2}
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const src=ac.createMediaElementSource(v),dst=ac.createMediaStreamDestination();src.connect(dst);
+ const stream=new MediaStream([...c.captureStream(30).getVideoTracks(),...dst.stream.getAudioTracks()]);
+ const mime=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
+ if(!mime)throw new Error('이 기기에서는 녹화를 지원하지 않아요. 자막과 간격을 끄면 저장할 수 있어요');
+ const ext=mime.startsWith('video/mp4')?'mp4':'webm',type=mime.split(';')[0],base=baseName();
+ let mode='black',board=null,run=true;
+ const loop=()=>{if(!run)return;if(mode==='video'){x.drawImage(v,0,0,W,H);if(board)drawBoard(x,W,H,board)}else{x.fillStyle='#000';x.fillRect(0,0,W,H)}requestAnimationFrame(loop)};loop();
+ let rec,chunks;
+ const start=()=>{chunks=[];rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:H>=1080||W>=1080?8e6:5e6});rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.start(1000);rec.pause()};
+ const stop=()=>new Promise(res=>{rec.onstop=()=>res(new Blob(chunks,{type}));if(rec.state==='paused')rec.resume();rec.stop()});
+ const total=L.reduce((a,r)=>a+r.e-r.s,0)+(merge?S.exp.gap*(L.length-1):0);let doneT=0;
+ const onHide=()=>{if(document.hidden)toast('화면을 끄거나 앱을 벗어나면 녹화가 멈춰요')};document.addEventListener('visibilitychange',onHide);
+ try{
+  start();
+  for(let i=0;i<L.length;i++){
+   const r=L[i];const b=S.sc.res[r.id];board=S.exp.board&&b&&b.before?b.before:null;
+   if(rec.state==='recording')rec.pause();
+   v.currentTime=r.s;await once(v,'seeked',8000);mode='video';x.drawImage(v,0,0,W,H);if(board)drawBoard(x,W,H,board);
+   await sleep(60);rec.resume();await v.play();
+   await new Promise(res=>{const chk=()=>{xprog(`녹화 중 ${i+1}/${L.length}`,Math.min(1,(doneT+Math.max(0,v.currentTime-r.s))/total));if(v.currentTime>=r.e||v.ended)return res();requestAnimationFrame(chk)};chk()});
+   v.pause();doneT+=r.e-r.s;
+   if(merge){if(S.exp.gap>0&&i<L.length-1){mode='black';await sleep(S.exp.gap*1000);doneT+=S.exp.gap}}
+   else{rec.pause();addOut(await stop(),`${base} 랠리 ${num(r)}.${ext}`);if(i<L.length-1)start()}
+  }
+  if(merge)addOut(await stop(),`${base} 랠리 모음.${ext}`);
+ }finally{run=false;document.removeEventListener('visibilitychange',onHide);try{src.disconnect()}catch(e){}v.pause();v.removeAttribute('src');v.load()}
+}
+
+/* ---------- 시작 ---------- */
+window.addEventListener('beforeunload',e=>{if(S.busy){e.preventDefault();e.returnValue=''}});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+renderAll();show(1);
+</script>
+</body>
+</html>

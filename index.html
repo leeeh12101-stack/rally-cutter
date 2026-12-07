@@ -45,7 +45,21 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .met{background:var(--bg);border-radius:8px;padding:8px 10px}.met b{font-size:20px;font-weight:600;display:block}
 .tl{position:relative;height:18px;background:var(--ln);border-radius:4px;margin:12px 0 4px;overflow:hidden}
 .tl i{position:absolute;top:0;bottom:0;background:var(--ac);min-width:2px;cursor:pointer}.tl i.w{background:var(--wf)}
-.chip{height:30px;font-size:12px;padding:0 6px;text-align:center}
+.chip{height:30px;font-size:12px;padding:0 8px;text-align:center;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ln);border-radius:8px;white-space:nowrap}
+.chip.wt{background:var(--wb);color:var(--wt);border-color:transparent}
+.big{height:48px;font-size:15px;border-color:transparent}
+.big.wa{background:var(--ob);color:var(--ot)}.big.wb{background:var(--bb);color:var(--bt)}
+.big.sel{border:2px solid currentColor}
+.q{font-size:13px;margin:12px 0 6px}
+.banner{display:flex;align-items:center;gap:10px;background:var(--acb);color:var(--act);font-size:13px;border-radius:8px;padding:8px 10px;margin-top:10px}
+.banner span{flex:1}.banner button{height:30px;font-size:12px}
+.dots{position:absolute;inset:0}
+.dots i{position:absolute;top:72%;width:22px;height:22px;margin:-11px 0 0 -11px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.dots i:after{content:"";border-radius:50%;width:6px;height:6px;background:var(--mu)}
+.dots i.d1{top:30%}.dots i.d1:after{width:10px;height:10px;background:var(--ac)}
+.dots i.d2:after{width:8px;height:8px;background:#7f77dd}
+.lg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px;font-size:12px;color:var(--sub)}
+.lg b{display:inline-block;border-radius:50%;margin-right:4px;vertical-align:middle}
 .chip.on{background:var(--acb);color:var(--act);border-color:var(--ac)}
 .chip.ok{background:var(--ob);color:var(--ot);border-color:transparent}
 .chip.bad{background:var(--bb);color:var(--bt);border-color:transparent}
@@ -62,9 +76,9 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .vwrap video,.vwrap canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .vwrap canvas{pointer-events:none}
 .edh{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;margin-bottom:10px;text-align:center;font-size:14px}
-.hb{position:relative;height:34px;margin:12px 0 4px;background:var(--ln);border-radius:4px;touch-action:none}
+.hb{position:relative;height:44px;margin:12px 0 4px;background:var(--ln);border-radius:4px;touch-action:none}
 .hsel{position:absolute;top:0;bottom:0;background:var(--acb)}
-.hd{position:absolute;top:-4px;bottom:-4px;width:22px;margin-left:-11px;cursor:ew-resize;display:flex;justify-content:center}
+.hd{position:absolute;z-index:2;top:-4px;bottom:-4px;width:22px;margin-left:-11px;cursor:ew-resize;display:flex;justify-content:center}
 .hd:after{content:"";width:6px;height:100%;border-radius:3px;background:var(--ac)}
 .hrow{display:flex;justify-content:space-between}
 .empty{text-align:center;color:var(--sub);padding:24px 0;font-size:14px}
@@ -81,7 +95,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
  <div class="card">
   <div class="vrow"><img class="th" id="fth" alt=""><div class="grow"><div id="fname">영상을 선택해 주세요</div><div class="sub sm" id="fmeta">휴대폰에 있는 경기 영상</div></div><button id="fpick">영상 선택</button><input type="file" id="finput" accept="video/*" hidden></div>
   <div class="sep"></div>
-  <div class="srow"><span>검출 민감도</span><input type="range" id="sens" min="1" max="5" step="1"><span id="sensV"></span></div>
+  <div class="srow"><span>약한 타구 인정</span><input type="range" id="sens" min="1" max="5" step="1"><span id="sensV"></span></div>
   <div class="srow"><span>최소 랠리 길이</span><input type="range" id="minHits" min="1" max="6" step="1"><span id="minHitsV"></span></div>
   <div class="srow"><span>시작 여유</span><input type="range" id="pre" min="0" max="6" step="1"><span id="preV"></span></div>
   <div class="srow"><span>종료 여유</span><input type="range" id="post" min="0" max="6" step="1"><span id="postV"></span></div>
@@ -93,6 +107,8 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div id="adv" hidden>
    <div class="srow"><span>랠리 끊김 간격</span><input type="range" id="gap" min="2" max="6" step="0.5"><span id="gapV"></span></div>
    <div class="mu sm">타구음 사이가 이 시간보다 길면 랠리가 끝난 것으로 봐요.</div>
+   <div class="srow"><span>말소리 거르기</span><input type="range" id="voice" min="1" max="3" step="1"><span id="voiceV"></span></div>
+   <div class="mu sm">강하게 할수록 길게 울리는 소리(말소리 등)를 더 많이 버려요.</div>
   </div>
   <button class="primary wide mt" id="run">랠리 자동 분석 시작</button>
   <button class="wide mt" id="recalc" hidden>바꾼 설정으로 다시 계산</button>
@@ -116,8 +132,10 @@ input[type=range]{width:100%;accent-color:var(--ac)}
  <div class="card" id="edCard">
   <div class="edh"><button id="edPrev" aria-label="이전 랠리">‹</button><div id="edTitle"></div><button id="edNext" aria-label="다음 랠리">›</button></div>
   <div class="vwrap" id="evw"><video id="ev" playsinline preload="metadata"></video><canvas id="evb"></canvas></div>
-  <div class="hb" id="hb"><div class="hsel" id="hsel"></div><div class="hd" id="hS"></div><div class="hd" id="hE"></div></div>
+  <div class="hb" id="hb"><div class="hsel" id="hsel"></div><div class="dots" id="hdots"></div><div class="hd" id="hS"></div><div class="hd" id="hE"></div></div>
   <div class="hrow sub sm"><span id="tS"></span><span>손잡이를 끌어서 조정</span><span id="tE"></span></div>
+  <div class="lg"><span><b style="width:9px;height:9px;background:var(--ac)"></b>강한 타구</span><span><b style="width:8px;height:8px;background:#7f77dd"></b>약한 타구 (인정)</span><span><b style="width:7px;height:7px;background:var(--mu)"></b>무시한 소리</span></div>
+  <div class="mu sm mt">회색 점을 탭하면 타구로 인정하고 구간이 자동으로 늘어나요. 색 점을 탭하면 타구에서 빼요.</div>
   <div class="g2 mt"><button id="edPlay">▶ 구간 재생</button><button id="edAdd">현재 위치에 랠리 추가</button></div>
   <div class="g2 mt"><button id="edFav">☆ 즐겨찾기</button><button id="edDel" class="danger">이 랠리 삭제</button></div>
  </div>
@@ -141,11 +159,11 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 const $=id=>document.getElementById(id);
 const LS='rallyCutter.';
 const CORE='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/';
-const DEF={sens:3,minHits:2,pre:3,post:2,gap:3,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:''};
+const DEF={sens:3,minHits:2,pre:3,post:2,gap:3,voice:2,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:''};
 const DEFX={target:'sel',order:'time',gap:0.5,board:true,q:1080};
 const ld=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem(LS+k)||'{}'))}catch(e){return Object.assign({},d)}};
 const st=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
-const S={file:null,url:null,dur:0,vw:16,vh:9,key:null,set:ld('set',DEF),exp:ld('exp',DEFX),rallies:[],env:null,filter:'all',open:null,edit:0,showDel:false,busy:false,sc:null,win:null};
+const S={file:null,url:null,dur:0,vw:16,vh:9,key:null,set:ld('set',DEF),exp:ld('exp',DEFX),rallies:[],cands:null,filter:'all',open:null,edit:0,showDel:false,busy:false,sc:null,win:null};
 const once=(el,ev,ms)=>new Promise(res=>{let t;const f=()=>{clearTimeout(t);res(true)};el.addEventListener(ev,f,{once:true});if(ms)t=setTimeout(()=>{el.removeEventListener(ev,f);res(false)},ms)});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -156,6 +174,10 @@ const num=r=>live().indexOf(r)+1;
 const baseName=()=>(S.file?S.file.name.replace(/\.[^.]+$/,''):'경기').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'경기';
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
 function save(){if(S.key)st('r:'+S.key,S.rallies.map(({th,...r})=>r))}
+/* 분석한 소리 데이터는 IndexedDB에 저장 (다시 계산할 때 재분석 없이 바로) */
+const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('rallyCutter',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+ const tx=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('c',mode),q=fn(t.objectStore('c'));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error)})};
+ return{get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),put:(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>{})}})();
 async function wake(){try{return await navigator.wakeLock.request('screen')}catch(e){return null}}
 
 /* ---------- 화면 전환 ---------- */
@@ -164,7 +186,7 @@ document.querySelectorAll('.steps button').forEach(b=>b.onclick=()=>show(+b.data
 
 /* ---------- 1. 설정 ---------- */
 const SENS=['','낮음','조금 낮음','보통','조금 높음','높음'];
-const lab={sens:v=>SENS[v],minHits:v=>v+'타',pre:v=>v+'초',post:v=>v+'초',gap:v=>v+'초'};
+const lab={sens:v=>SENS[v],minHits:v=>v+'타',pre:v=>v+'초',post:v=>v+'초',gap:v=>v+'초',voice:v=>['','약하게','보통','강하게'][v]};
 for(const k of Object.keys(lab)){const el=$(k);el.value=S.set[k];$(k+'V').textContent=lab[k](+el.value);el.oninput=()=>{S.set[k]=+el.value;$(k+'V').textContent=lab[k](S.set[k]);st('set',S.set)}}
 function scoringLabel(){$('scoring').textContent=S.set.scoring==='noad'?'노애드':'듀스'}
 scoringLabel();
@@ -177,7 +199,7 @@ $('fpick').onclick=()=>{if(S.busy)return toast('작업이 끝난 뒤에 바꿀 �
 $('finput').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setFile(f)};
 async function setFile(f){
  if(S.url)URL.revokeObjectURL(S.url);
- S.file=f;S.url=URL.createObjectURL(f);S.key=f.name+'|'+f.size+'|'+f.lastModified;S.env=null;S.open=null;S.edit=0;S.win=null;
+ S.file=f;S.url=URL.createObjectURL(f);S.key=f.name+'|'+f.size+'|'+f.lastModified;S.cands=null;S.open=null;S.edit=0;S.win=null;
  const v=document.createElement('video');v.muted=true;v.preload='auto';v.src=S.url;
  const ok=await once(v,'loadedmetadata',15000);
  if(!ok||!isFinite(v.duration)){toast('이 영상을 읽지 못했어요');return}
@@ -190,7 +212,8 @@ async function setFile(f){
  $('ev').src=S.url;
  const saved=localStorage.getItem(LS+'r:'+S.key);
  S.rallies=saved?JSON.parse(saved):[];
- $('recalc').hidden=true;
+ S.cands=await idb.get('c:'+S.key);
+ $('recalc').hidden=!S.cands;
  renderAll();
  if(saved){toast('이전 분석 결과를 불러왔어요');makeThumbs()}
 }
@@ -234,56 +257,81 @@ async function analyze(){
   const mp=await ff.call({t:'mount',file:S.file});
   ff.L.log=msg=>{const m=/time=(\d+):(\d+):([\d.]+)/.exec(msg);if(m){const t=+m[1]*3600+ +m[2]*60+ +m[3];prog('소리 추출 중',0.15+0.75*Math.min(1,t/S.dur))}};
   prog('소리 추출 중',0.15);
-  const r=await ff.call({t:'exec',args:['-i',mp.name,'-vn','-ac','1','-ar','8000','-f','s16le','/a.pcm']});
+  const r=await ff.call({t:'exec',args:['-i',mp.name,'-vn','-ac','2','-ar','8000','-f','s16le','/a.pcm']});
   ff.L.log=null;
   if(r.ret!==0)throw new Error('영상에서 소리를 추출하지 못했어요');
   const d=(await ff.call({t:'read',p:'/a.pcm'})).data;await ff.call({t:'rm',p:'/a.pcm'});
   prog('타구음 찾는 중',0.92);await sleep(30);
-  S.env=envelope(new Int16Array(d.buffer,d.byteOffset,d.byteLength>>1),8000);
-  S.rallies=build(onsets(S.env));save();S.open=null;S.edit=0;S.filter='all';
+  S.cands=candidates(envelope(new Int16Array(d.buffer,d.byteOffset,d.byteLength>>1),8000,2));await idb.put('c:'+S.key,S.cands);
+  S.rallies=build(S.cands);save();S.open=null;S.edit=0;S.filter='all';
   $('recalc').hidden=false;renderAll();
   prog('썸네일 만드는 중',0.96);await makeThumbs();prog('완료',1);
   toast(`랠리 ${live().length}개를 찾았어요`);show(2);
  }catch(e){console.error(e);toast(e.message||'분석에 실패했어요');$('prog').hidden=true}
  finally{S.busy=false;if(wl)wl.release().catch(()=>{})}
 }
-$('recalc').onclick=()=>{if(!S.env)return;if(edited()&&!confirm('다시 계산하면 입력한 점수와 수정 내용이 사라져요. 계속할까요?'))return;S.rallies=build(onsets(S.env));save();S.open=null;S.edit=0;renderAll();makeThumbs();toast(`랠리 ${live().length}개를 찾았어요`)};
+$('recalc').onclick=()=>{if(!S.cands)return;if(edited()&&!confirm('다시 계산하면 입력한 점수와 수정 내용이 사라져요. 계속할까요?'))return;S.rallies=build(S.cands);save();S.open=null;S.edit=0;renderAll();makeThumbs();toast(`랠리 ${live().length}개를 찾았어요`)};
 const edited=()=>S.rallies.some(r=>r.win||r.man||r.fav||r.del||r.moved);
 
-/* 8ms 단위 고음역 에너지(dB)와 주변 소음 기준선 */
-function envelope(x,sr){
- const hop=64,n=Math.floor(x.length/hop),db=new Float32Array(n);let prev=0;
- for(let i=0;i<n;i++){let s=0;const o=i*hop;for(let j=0;j<hop;j++){const v=x[o+j],y=v-0.97*prev;prev=v;s+=y*y}db[i]=10*Math.log10(s/hop+1)}
+/* 8ms 단위 고음역 에너지(dB), 좌우 차이, 주변 소음 기준선 */
+function envelope(x,sr,ch){
+ const hop=64,n=Math.floor(x.length/ch/hop),db=new Float32Array(n),bal=new Float32Array(n);let pL=0,pR=0;
+ for(let i=0;i<n;i++){let eL=0,eR=0;const o=i*hop*ch;for(let j=0;j<hop;j++){const k=o+j*ch,l=x[k],r=ch>1?x[k+1]:l,yl=l-0.97*pL,yr=r-0.97*pR;pL=l;pR=r;eL+=yl*yl;eR+=yr*yr}
+  db[i]=10*Math.log10((eL+eR)/2/hop+1);bal[i]=10*Math.log10((eL+1)/(eR+1))}
  const B=Math.round(0.5*sr/hop),nb=Math.ceil(n/B),med=new Float32Array(nb);
  for(let b=0;b<nb;b++){const a=Array.from(db.subarray(b*B,Math.min(n,(b+1)*B))).sort((p,q)=>p-q);med[b]=a[a.length>>1]||0}
  const base=new Float32Array(n);
  for(let i=0;i<n;i++){const b=Math.floor(i/B);base[i]=Math.min(med[Math.max(0,b-1)],med[b],med[Math.min(nb-1,b+1)])}
- return{db,base,fps:sr/hop};
+ return{db,base,bal,fps:sr/hop};
 }
-const THR=[0,16,13,10.5,8.5,7];
-function onsets(env){
- const{db,base,fps}=env,thr=THR[S.set.sens],ref=Math.round(0.25*fps),L=6,out=[];let last=-1e9;
- for(let i=L;i<db.length-L;i++){
-  if(db[i]-base[i]<thr||db[i]-db[i-3]<thr*0.5)continue;
+/* 타구 후보: 짧게 솟은 소리 전부 (세기·감쇠·좌우 차이를 같이 저장) */
+function candidates(env){
+ const{db,base,bal,fps}=env,L=6,ref=Math.round(0.12*fps),T=[],St=[],D=[],Bl=[];let last=-1e9;
+ for(let i=L;i<db.length-10;i++){
+  const d=db[i]-base[i];if(d<4||db[i]-db[i-3]<2)continue;
   let pk=true;for(let k=1;k<=L;k++)if(db[i-k]>db[i]||db[i+k]>db[i]){pk=false;break}
-  if(!pk||i-last<ref)continue;out.push(i/fps);last=i;
+  if(!pk||i-last<ref)continue;
+  let m=-1e9;for(let k=5;k<=8;k++)m=Math.max(m,db[i+k]);
+  T.push(i/fps);St.push(d);D.push(db[i]-m);Bl.push(bal[i]);last=i;
  }
- return out;
+ return{t:Float32Array.from(T),s:Float32Array.from(St),d:Float32Array.from(D),b:Float32Array.from(Bl),n:T.length};
 }
-function build(ons){
- const{gap,minHits,pre,post}=S.set,groups=[];let g=[];
- for(const t of ons){if(g.length&&t-g[g.length-1]>gap){groups.push(g);g=[]}g.push(t)}
- if(g.length)groups.push(g);
- const m=[];
- for(const g of groups){
-  if(g.length<minHits)continue;
-  let good=0;for(let i=1;i<g.length;i++){const v=g[i]-g[i-1];if(v>=0.4&&v<=3)good++}
-  const conf=g.length>1?good/(g.length-1):0;
-  const r={s:Math.max(0,g[0]-pre),e:Math.min(S.dur,g[g.length-1]+post),f:g[0],l:g[g.length-1],hits:g.length,review:g.length<=3||conf<0.6};
-  const p=m[m.length-1];
-  if(p&&r.s<=p.e){p.e=Math.max(p.e,r.e);p.l=r.l;p.hits+=r.hits;p.review=p.review&&r.review}else m.push(r);
+const LO=[0,9,7.5,6,5,4],HI=11,DECW=[0,3,5,7],DECS=[0,2,4,5];
+const med=a=>{if(!a.length)return 0;const s=[...a].sort((p,q)=>p-q);return s[s.length>>1]};
+/* 0 무시 · 1 강한 타구 · 2 약한 타구 후보 */
+function classify(c){
+ const v=S.set.voice,kind=new Uint8Array(c.n),sb=[];
+ for(let i=0;i<c.n;i++)if(c.s[i]>=HI&&c.d[i]>=DECS[v])sb.push(c.b[i]);
+ const cen=med(sb),tol=Math.max(3,3*med(sb.map(b=>Math.abs(b-cen))));
+ for(let i=0;i<c.n;i++){
+  if(Math.abs(c.b[i]-cen)>tol)continue;
+  if(c.s[i]>=HI&&c.d[i]>=DECS[v])kind[i]=1;
+  else if(c.s[i]>=LO[S.set.sens]&&c.d[i]>=DECW[v])kind[i]=2;
  }
- return m.map(r=>({id:uid(),s:+r.s.toFixed(2),e:+r.e.toFixed(2),f:+r.f.toFixed(2),l:+r.l.toFixed(2),hits:r.hits,review:r.review,sel:true,fav:false,win:null,del:false}));
+ return kind;
+}
+/* 강한 타구로 시작, 약한 타구는 리듬(직전 타구 뒤 0.5~2.6초)에 맞을 때만 이어 붙임 */
+function build(c){
+ const kind=classify(c),{gap,minHits,pre,post}=S.set,groups=[];let cur=null;
+ const close=()=>{if(cur&&cur.length>=minHits)groups.push(cur);cur=null};
+ for(let i=0;i<c.n;i++){
+  const k=kind[i];if(!k)continue;const t=c.t[i];
+  if(cur&&t-cur[cur.length-1][0]>gap)close();
+  if(!cur){if(k===1)cur=[[t,1]];continue}
+  const dt=t-cur[cur.length-1][0];
+  if(k===1){if(dt>=0.35)cur.push([t,1])}
+  else if(dt>=0.5&&dt<=2.6)cur.push([t,2]);
+ }
+ close();
+ const m=[];
+ for(const h of groups){
+  let good=0;for(let i=1;i<h.length;i++){const v=h[i][0]-h[i-1][0];if(v>=0.4&&v<=3)good++}
+  const conf=h.length>1?good/(h.length-1):0,f=h[0][0],l=h[h.length-1][0];
+  const r={s:Math.max(0,f-pre),e:Math.min(S.dur,l+post),f,l,h,review:h.length<=3||conf<0.6};
+  const p=m[m.length-1];
+  if(p&&r.s<=p.e){p.e=Math.max(p.e,r.e);p.l=r.l;p.h=p.h.concat(r.h);p.review=p.review&&r.review}else m.push(r);
+ }
+ return m.map(r=>({id:uid(),s:+r.s.toFixed(2),e:+r.e.toFixed(2),f:+r.f.toFixed(2),l:+r.l.toFixed(2),h:r.h.map(([t,k])=>[+t.toFixed(2),k]),hits:r.h.length,review:r.review,sel:true,fav:false,win:null,del:false}));
 }
 async function makeThumbs(){
  if(!S.url)return;const url=S.url;
@@ -383,7 +431,10 @@ $('filters').onclick=e=>{const b=e.target.closest('[data-f]');if(b){S.filter=b.d
 function renderWarns(){
  const sc=S.sc,W=reviews(sc);let h='';
  const fA=S.set.fA,fB=S.set.fB;
- if(sc.total)h+=`<div class="sub sm mt">포인트 입력 ${sc.entered}/${sc.total}</div>`;
+ if(sc.total){
+  const nx=nextPending();
+  h+=`<div class="banner"><span>${nx?`포인트 입력 ${sc.entered}/${sc.total} · 다음 입력할 랠리 #${num(nx)}`:`포인트 입력 완료 ${sc.entered}/${sc.total}`}</span>${nx?'<button data-next="1">이어서 입력</button>':''}</div>`;
+ }
  if(fA!==''&&fB!==''&&sc.done){
   const got=sc.s.sets.length?sc.s.sets[0]:sc.s.g;
   if(+got[0]===+fA&&+got[1]===+fB)h+=`<div class="obox">✓ 최종 스코어 ${fA}:${fB}와 일치해요.</div>`;
@@ -393,13 +444,16 @@ function renderWarns(){
  if(W.length>5)h+=`<div class="mu sm">외 ${W.length-5}건</div>`;
  $('warns').innerHTML=h;
 }
-$('warns').onclick=e=>{const b=e.target.closest('[data-go]');if(b){S.filter='all';renderFilters();openCard(b.dataset.go)}};
+const nextPending=()=>live().find(r=>!r.win);
+$('warns').onclick=e=>{
+ const n=e.target.closest('[data-next]');if(n){const r=nextPending();if(r){S.filter='all';renderFilters();openCard(r.id)}return}
+ const b=e.target.closest('[data-go]');if(b){S.filter='all';renderFilters();openCard(b.dataset.go)}
+};
 function winUI(r){
- const A=esc(S.set.tA),B=esc(S.set.tB);
- if(r.win==='A')return`<button class="chip ok" data-a="win" data-v="">${A}</button>`;
- if(r.win==='B')return`<button class="chip bad" data-a="win" data-v="">${B}</button>`;
- if(r.win==='X')return`<button class="chip x" data-a="win" data-v="">제외</button>`;
- return`<div class="wb2"><button data-a="win" data-v="A">${A}</button><button data-a="win" data-v="B">${B}</button></div>`;
+ if(r.win==='A')return`<span class="chip ok">${esc(S.set.tA)}</span>`;
+ if(r.win==='B')return`<span class="chip bad">${esc(S.set.tB)}</span>`;
+ if(r.win==='X')return`<span class="chip x">제외</span>`;
+ return`<span class="chip wt">입력 전</span>`;
 }
 function renderList(){
  const box=$('list');
@@ -413,10 +467,14 @@ function renderList(){
 <div class="rh" data-a="open"><img class="th" data-th="${r.id}" alt="" ${r.th?`src="${r.th}"`:''}>
 <div class="grow"><div class="rt">#${n} · ${Math.round(r.e-r.s)}초 <span class="sub sm">${r.hits?r.hits+'타':'직접 추가'}</span>${r.fav?' ★':''}${r.review&&!r.win?'<span class="tag">확인</span>':''}</div>
 <div class="sub sm">${esc(scoreText(sc.res[r.id]))}</div></div>${winUI(r)}</div>
-${open?`<div class="rx"><div class="vwrap" style="aspect-ratio:${S.vw}/${S.vh}" id="pvw"></div>
+${open?`<div class="rx"><div class="vwrap" style="aspect-ratio:${S.vw}/${S.vh}" id="pvw"><canvas id="pvb"></canvas></div>
+${r.win!=='X'?`<p class="q">이 포인트는 누가 땄나요?</p>
+<div class="g2"><button class="big wa ${r.win==='A'?'sel':''}" data-a="win" data-v="A">${esc(S.set.tA)}</button><button class="big wb ${r.win==='B'?'sel':''}" data-a="win" data-v="B">${esc(S.set.tB)}</button></div>
+<div class="mu sm mt">누르면 다음 랠리가 자동으로 열리고 재생돼요</div>`:''}
 <div class="g2 mt"><button data-a="x">${r.win==='X'?'포인트로 되돌리기':'포인트 아님 (제외)'}</button><button data-a="fav">${r.fav?'★ 즐겨찾기 해제':'☆ 즐겨찾기'}</button></div>
 <div class="g2 mt"><button data-a="sel">${r.sel?'✓ 내보내기 포함':'내보내기 제외됨'}</button><button data-a="edit">편집 →</button></div></div>`:''}</div>`}).join(''):'<div class="empty">해당하는 랠리가 없어요</div>';
- if(S.open){const w=$('pvw'),r=S.rallies.find(x=>x.id===S.open);if(w&&r){w.appendChild(pv);if(pv.src!==S.url)pv.src=S.url;pvSeg={s:r.s,e:r.e}}}
+ if(S.open){const w=$('pvw'),r=S.rallies.find(x=>x.id===S.open);if(w&&r){w.insertBefore(pv,w.firstChild);if(pv.src!==S.url)pv.src=S.url;pvSeg={s:r.s,e:r.e};
+  const c=$('pvb'),W=640,H=Math.round(640*S.vh/S.vw);c.width=W;c.height=H;const b=sc.res[r.id];if(b&&b.before)drawBoard(c.getContext('2d'),W,H,b.before)}}
  const D=S.rallies.filter(r=>r.del);
  $('deleted').innerHTML=D.length?`<button class="fold mt" id="delBtn">${S.showDel?'▴':'▾'} 삭제된 랠리 ${D.length}개</button>${S.showDel?`<div id="delList">${D.map(r=>`<div class="out"><span>${tf(r.s)} · ${Math.round(r.e-r.s)}초</span><span></span><button data-restore="${r.id}">복구</button></div>`).join('')}</div>`:''}`:'';
 }
@@ -431,7 +489,7 @@ $('list').onclick=e=>{
  const card=b.closest('.rc');if(!card)return;const id=card.dataset.id,r=S.rallies.find(x=>x.id===id),a=b.dataset.a;
  if(a==='open'){if(S.open===id){S.open=null;pv.pause();renderList()}else openCard(id);return}
  if(a==='win'){
-  const wasOpen=S.open===id;r.win=b.dataset.v||null;if(r.win)r.review=false;save();renderAll();
+  const wasOpen=S.open===id,v=b.dataset.v;r.win=r.win===v?null:v;if(r.win)r.review=false;save();renderAll();
   if(wasOpen&&r.win){const L=filtered().map(o=>o.r),i=L.indexOf(r),nx=L.slice(i+1).find(x=>!x.win);if(nx)openCard(nx.id);else{S.open=null;pv.pause();renderList()}}
   return;
  }
@@ -454,7 +512,7 @@ function renderEditor(){
  card.style.display=r?'':'none';if(!r)return;
  if(!S.win||S.win.id!==r.id){S.win={id:r.id,ws:Math.max(0,r.s-15),we:Math.min(S.dur,r.e+15)};if(ev.src&&ev.readyState)ev.currentTime=r.s;else if(S.url){ev.src=S.url;ev.addEventListener('loadedmetadata',()=>{ev.currentTime=r.s},{once:true})}}
  $('edTitle').textContent=`#${S.edit+1} / ${live().length} · ${Math.round(r.e-r.s)}초`;
- placeHandles(r);$('edFav').textContent=r.fav?'★ 즐겨찾기 해제':'☆ 즐겨찾기';drawPreviewBoard(r);
+ placeHandles(r);renderDots(r);$('edFav').textContent=r.fav?'★ 즐겨찾기 해제':'☆ 즐겨찾기';drawPreviewBoard(r);
 }
 function placeHandles(r){
  const{ws,we}=S.win,p=t=>((t-ws)/(we-ws)*100).toFixed(2)+'%';
@@ -465,6 +523,28 @@ function drawPreviewBoard(r){
  const c=$('evb'),W=640,H=Math.round(640*S.vh/S.vw);c.width=W;c.height=H;const x=c.getContext('2d');x.clearRect(0,0,W,H);
  const b=S.sc&&S.sc.res[r.id];if(S.exp.board&&b&&b.before)drawBoard(x,W,H,b.before);
 }
+function renderDots(r){
+ const box=$('hdots'),c=S.cands;if(!c){box.innerHTML='';return}
+ const{ws,we}=S.win,acc=new Map((r.h||[]).map(([t,k])=>[t.toFixed(2),k]));
+ let lo=0,hi=c.n;while(lo<hi){const m=(lo+hi)>>1;if(c.t[m]<ws)lo=m+1;else hi=m}
+ let h='';for(let i=lo;i<c.n&&c.t[i]<=we;i++){const t=c.t[i].toFixed(2);h+=`<i data-t="${t}" class="d${acc.get(t)||0}" style="left:${((c.t[i]-ws)/(we-ws)*100).toFixed(2)}%"></i>`}
+ box.innerHTML=h;
+}
+$('hdots').onclick=e=>{
+ const d=e.target.closest('i[data-t]'),r=curEd();if(!d||!r)return;
+ const t=+d.dataset.t,key=d.dataset.t;r.h=r.h||[];
+ const idx=r.h.findIndex(([x])=>x.toFixed(2)===key);
+ if(idx>=0){if(r.h.length<=1)return toast('타구가 하나뿐이라 뺄 수 없어요');r.h.splice(idx,1);toast('타구에서 뺐어요')}
+ else{
+  r.h.push([t,2]);r.h.sort((a,b)=>a[0]-b[0]);
+  if(t-S.set.pre<r.s)r.s=+Math.max(0,t-S.set.pre).toFixed(2);
+  if(t+S.set.post>r.e)r.e=+Math.min(S.dur,t+S.set.post).toFixed(2);
+  toast('타구로 인정했어요');
+ }
+ r.hits=r.h.length;r.f=r.h[0][0];r.l=r.h[r.h.length-1][0];r.moved=true;
+ if(r.s<S.win.ws)S.win.ws=Math.max(0,r.s-5);if(r.e>S.win.we)S.win.we=Math.min(S.dur,r.e+5);
+ save();renderAll();renderEditor();
+};
 let seekRaf=0;
 for(const[hid,key]of[['hS','s'],['hE','e']]){
  const h=$(hid);

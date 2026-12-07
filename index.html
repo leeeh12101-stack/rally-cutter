@@ -278,6 +278,11 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tf=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 const live=()=>S.rallies.filter(r=>!r.del);
+/* 배속 단계: 1 → 1.5 → 2 → 3. 목록에 없는 값(예전 4배 등)은 가장 가까운 단계로 */
+const RATES=[1,1.5,2,3];
+const fixRate=v=>RATES.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a,2);
+const nextRate=v=>RATES[(RATES.indexOf(fixRate(v))+1)%RATES.length];
+S.set.mrate=fixRate(+S.set.mrate||2);S.set.qrate=fixRate(+S.set.qrate||2);
 /* 단식/복식 이름과 서브 순서: 서버 키 A1·A2·B1·B2 (단식은 A·B) */
 const dbl=()=>S.set.fmt==='d';
 const pn=k=>S.set['p'+k]||DEF['p'+k];
@@ -760,7 +765,7 @@ document.querySelector('#sq').addEventListener('click',e=>{
  }
 });
 $('qPrev').onclick=()=>{const L=live(),r=qCur(),i=L.indexOf(r);if(i>0){S.qc.id=L[i-1].id;S.qc.all=true;qShow()}else toast('첫 후보예요')};
-$('qRate').onclick=()=>{S.set.qrate=S.set.qrate>=3?1:S.set.qrate+1;st('set',S.set);qv.playbackRate=S.set.qrate;$('qRate').textContent=S.set.qrate+'배'};
+$('qRate').onclick=()=>{S.set.qrate=nextRate(S.set.qrate);st('set',S.set);qv.playbackRate=S.set.qrate;$('qRate').textContent=S.set.qrate+'배'};
 qv.addEventListener('play',()=>{qv.playbackRate=S.step==='m'?S.set.mrate:S.set.qrate});
 function qExit(){qv.pause();show(2);makeThumbs()}
 $('qExit').onclick=qExit;
@@ -862,7 +867,7 @@ qv.addEventListener('seeked',()=>{
  if(t<from-0.05){const b=blockers(t);if(b){qv.pause();mGd={t,from,b};mkSeek(from);renderGuard();return}}
  mk.good=t;
 });
-$('mRate').onclick=()=>{S.set.mrate=S.set.mrate>=4?1:S.set.mrate+1;st('set',S.set);qv.playbackRate=S.set.mrate;$('mRate').textContent=S.set.mrate+'배'};
+$('mRate').onclick=()=>{S.set.mrate=nextRate(S.set.mrate);st('set',S.set);qv.playbackRate=S.set.mrate;$('mRate').textContent=S.set.mrate+'배'};
 let mRaf=0;
 /* 표시하는 동안 보이는 점수판: 결과 대기 중이면 그 포인트 전, 아니면 지금까지 입력한 점수 */
 function renderBoard(pr){

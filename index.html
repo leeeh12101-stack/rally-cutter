@@ -19,7 +19,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 8p
 .steps button.on{background:var(--acb);color:var(--act);border-color:var(--ac)}
 main{padding:12px 12px 80px;max-width:640px;margin:0 auto}
 .scr{display:none}.scr.on{display:block}
-.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px;margin-bottom:12px}
+.card{scroll-margin-top:100px;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px;margin-bottom:12px}
 button{font:inherit;font-size:14px;color:var(--tx);background:transparent;border:1px solid var(--ln);border-radius:8px;height:38px;padding:0 12px;cursor:pointer}
 button:active{transform:scale(.98)}
 button.primary{background:var(--ac);border-color:var(--ac);color:#fff}
@@ -93,6 +93,15 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .mark.end{background:var(--wb);color:var(--wt)}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .mark.sc{font-size:15px}.mark.wa{background:var(--ob);color:var(--ot)}.mark.wb{background:var(--bb);color:var(--bt)}.mark.wn{background:var(--bg);color:var(--tx);border:1px solid var(--ln)}
+.foldh{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;padding:0;height:30px;font-size:15px;font-weight:600}
+.cmpcv{display:block;width:100%;height:96px;touch-action:pan-y;margin-top:6px;background:var(--bg);border-radius:8px}
+.lg4{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--sub);margin:6px 0 10px}.lg4 b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.mlist{border:1px solid var(--ln);border-radius:8px;margin-top:6px}
+.mrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-top:1px solid var(--ln);font-size:13px;cursor:pointer}.mrow:first-child{border-top:0}
+.mk{font-size:11px;padding:2px 0;border-radius:6px;width:48px;text-align:center;flex-shrink:0}
+.mk.miss{background:var(--bb);color:var(--bt)}.mk.merge,.mk.split{background:var(--wb);color:var(--wt)}.mk.false{background:var(--bg);color:var(--sub)}
+.lrow{display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--ln);font-size:14px}
+.sw{position:relative;width:44px;height:24px;flex-shrink:0}.sw input{opacity:0;width:0;height:0;position:absolute}.sw i{position:absolute;inset:0;border-radius:12px;background:var(--ln);transition:.15s}.sw i:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}.sw input:checked+i{background:var(--ac)}.sw input:checked+i:after{left:23px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;font-size:13px;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;z-index:9}
 #toast.on{opacity:.95}
 </style>
@@ -111,6 +120,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div class="srow"><span>종료 여유</span><input type="range" id="post" min="0" max="6" step="1"><span id="postV"></span></div>
   <button class="primary wide mt" id="mkStart">직접 표시로 시작 (추천)</button>
   <div class="mu sm mt">영상을 빠르게 보면서 랠리 시작·끝을 탭하고, 끝날 때 누가 땄는지 바로 골라요.</div>
+  <div id="advWrap" hidden>
   <div class="sep"></div>
   <button class="fold" id="advBtn">▾ 자동 분석 (조용한 곳용)</button>
   <div id="adv" hidden>
@@ -125,7 +135,16 @@ input[type=range]{width:100%;accent-color:var(--ac)}
    <button class="wide mt" id="run">자동 분석 시작</button>
    <button class="wide mt" id="recalc" hidden>바꾼 설정으로 다시 계산</button>
   </div>
+  </div>
   <div id="prog" class="mt" hidden><div class="sub sm" id="progT"></div><div class="bar"><i id="progB"></i></div></div>
+ </div>
+ <div class="card" id="devCard" hidden>
+  <div class="hrow"><b>개발자 도구</b><span class="sub sm" id="devN"></span></div>
+  <div class="g2 mt"><button id="devImp">참여 파일 불러오기</button><button id="devExp">학습 데이터 내보내기</button></div>
+  <input type="file" id="devIn" accept=".json,application/json" hidden>
+  <div id="devProg" class="mt" hidden><div class="sub sm" id="devProgT"></div><div class="bar"><i id="devProgB"></i></div></div>
+  <div id="devOut"></div>
+  <div class="mu sm mt">참여 파일을 불러오면 정답과 비교하고 학습 데이터에 쌓아요. 개발자 모드 끄기: 주소 끝에 ?dev=0</div>
  </div>
 </section>
 
@@ -145,11 +164,28 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div id="list"></div>
   <div id="deleted"></div>
  </div>
+ <div class="card" id="cmpCard" hidden>
+  <button class="foldh" id="cmpBtn"><span>자동 분석과 비교</span><span id="cmpArr">▾</span></button>
+  <div class="sub sm" id="cmpSub"></div>
+  <div id="cmpBody" hidden>
+   <div id="cmpView" class="mt"></div>
+   <div id="cmpProg" class="mt" hidden><div class="sub sm" id="cmpProgT"></div><div class="bar"><i id="cmpProgB"></i></div></div>
+   <div class="lrow mt"><div class="grow"><div>이 영상을 학습에 사용</div><div class="sub sm" id="lrnN"></div></div><label class="sw"><input type="checkbox" id="lrnSw"><i></i></label></div>
+   <div class="g2 mt"><button id="cmpRun"></button><button id="cmpSave">비교 결과 저장</button></div>
+  </div>
+ </div>
  <div class="card" id="bkCard" hidden>
   <div class="hrow"><b>결과 백업</b><span class="sub sm">랠리 표시·점수·설정</span></div>
   <div class="g2 mt"><button id="bkSave">백업 파일 저장</button><button id="bkLoad">백업 불러오기</button></div>
   <input type="file" id="bkIn" accept=".json,application/json" hidden>
   <div class="mu sm mt">결과는 이 폰 브라우저에 자동 저장되지만, 브라우저 데이터를 지우면 사라져요. 중요한 경기는 파일로 저장해 두세요.</div>
+  <div id="bkLearnBox" hidden>
+   <div class="sep"></div>
+   <button class="wide" id="bkLearn">개선에 참여하기</button>
+   <div class="mu sm mt">영상 대신 소리(약 10MB)와 랠리 표시만 담은 파일을 만들어요. 카톡이나 메일로 개발자에게 보내 주시면 자동 찾기를 개선하는 데 써요.</div>
+   <div id="bkProg" class="mt" hidden><div class="sub sm" id="bkProgT"></div><div class="bar"><i id="bkProgB"></i></div></div>
+   <div id="bkOut"></div>
+  </div>
  </div>
 </section>
 
@@ -209,6 +245,8 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 'use strict';
 const $=id=>document.getElementById(id);
 const LS='rallyCutter.';
+/* 개발자 모드: 주소 끝에 ?dev=1 (켜기) / ?dev=0 (끄기), 한 번 열면 기억 */
+const DEV=(()=>{try{const q=new URLSearchParams(location.search);if(q.has('dev')){if(q.get('dev')==='0')localStorage.removeItem(LS+'dev');else localStorage.setItem(LS+'dev','1');history.replaceState(null,'',location.pathname)}return localStorage.getItem(LS+'dev')==='1'}catch(e){return false}})();
 const CORE='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/';
 const DEF={ver:2,place:'in',qrate:2,mrate:2,snap:0,sens:3,minHits:2,pre:1,post:1,gap:3,voice:2,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:''};
 const DEFX={target:'sel',order:'time',gap:0.5,board:true,q:1080};
@@ -228,13 +266,14 @@ function save(){if(S.key)st('r:'+S.key,S.rallies.map(({th,...r})=>r))}
 /* 분석한 소리 데이터는 IndexedDB에 저장 (다시 계산할 때 재분석 없이 바로) */
 const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('rallyCutter',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
  const tx=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('c',mode),q=fn(t.objectStore('c'));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error)})};
- return{get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),put:(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>{})}})();
+ return{get:k=>tx('readonly',s=>s.get(k)).catch(()=>null),put:(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>{}),del:k=>tx('readwrite',s=>s.delete(k)).catch(()=>{}),
+  keys:p=>tx('readonly',s=>s.getAllKeys()).then(a=>a.filter(k=>String(k).startsWith(p))).catch(()=>[])}})();
 async function wake(){try{return await navigator.wakeLock.request('screen')}catch(e){return null}}
 
 /* 직접 표시 기본화: 예전 여유값(3초/2초)은 1초로 */
 if(S.set.ver!==2){S.set.ver=2;S.set.pre=1;S.set.post=1;S.set.snap=0;st('set',S.set)}
 /* ---------- 화면 전환 ---------- */
-function show(n){S.step=n;if(n!=='q'&&n!=='m'){qv.pause();if(S.wl){S.wl.release().catch(()=>{});S.wl=null}}document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id==='s'+n));document.querySelectorAll('.steps button').forEach(b=>b.classList.toggle('on',+b.dataset.s===n));if(n!==2)pausePv();if(n===3)renderEditor();else $('ev').pause();window.scrollTo(0,0)}
+function show(n){S.step=n;if(n!=='q'&&n!=='m'){qv.pause();if(S.wl){S.wl.release().catch(()=>{});S.wl=null}}document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id==='s'+n));document.querySelectorAll('.steps button').forEach(b=>b.classList.toggle('on',+b.dataset.s===n));if(n!==2){pausePv();cmpV.pause()}if(n===3)renderEditor();else $('ev').pause();window.scrollTo(0,0)}
 document.querySelectorAll('.steps button').forEach(b=>b.onclick=()=>show(+b.dataset.s));
 
 /* ---------- 1. 설정 ---------- */
@@ -272,9 +311,9 @@ async function setFile(f){
  $('ev').src=S.url;
  const saved=localStorage.getItem(LS+'r:'+S.key);
  S.rallies=saved?JSON.parse(saved):[];
- S.cands=await idb.get('c:'+S.key);
+ S.cands=await idb.get('c2:'+S.key)||await idb.get('c:'+S.key);S.cmpSig=null;
  $('recalc').hidden=!S.cands;
- renderAll();
+ renderAll();if(DEV)lrnUI();
  if(saved){toast('이전 분석 결과를 불러왔어요');makeThumbs()}
 }
 function grab(v,W,H){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const r=Math.max(W/v.videoWidth,H/v.videoHeight),w=v.videoWidth*r,h=v.videoHeight*r;x.drawImage(v,(W-w)/2,(H-h)/2,w,h);return c.toDataURL('image/jpeg',.6)}
@@ -313,16 +352,7 @@ async function analyze(){
  S.busy=true;const wl=await wake();
  try{
   prog('분석 엔진 준비 중 (처음 한 번 약 30MB)',0);
-  const ff=await engine(p=>prog('분석 엔진 내려받는 중',p*0.15));
-  const mp=await ff.call({t:'mount',file:S.file});
-  ff.L.log=msg=>{const m=/time=(\d+):(\d+):([\d.]+)/.exec(msg);if(m){const t=+m[1]*3600+ +m[2]*60+ +m[3];prog('소리 추출 중',0.15+0.75*Math.min(1,t/S.dur))}};
-  prog('소리 추출 중',0.15);
-  const r=await ff.call({t:'exec',args:['-i',mp.name,'-vn','-ac','2','-ar','8000','-f','s16le','/a.pcm']});
-  ff.L.log=null;
-  if(r.ret!==0)throw new Error('영상에서 소리를 추출하지 못했어요');
-  const d=(await ff.call({t:'read',p:'/a.pcm'})).data;await ff.call({t:'rm',p:'/a.pcm'});
-  prog('타구음 찾는 중',0.92);await sleep(30);
-  S.cands=candidates(envelope(new Int16Array(d.buffer,d.byteOffset,d.byteLength>>1),8000,2));await idb.put('c:'+S.key,S.cands);
+  S.cands=await extractCands(S.file,S.dur,(t,p)=>prog(t,p*0.95));await idb.put('c2:'+S.key,S.cands);S.cmpSig=null;
   S.rallies=build(S.cands);save();S.open=null;S.edit=0;S.filter='all';
   $('recalc').hidden=false;renderAll();
   prog('썸네일 만드는 중',0.96);await makeThumbs();prog('완료',1);
@@ -335,26 +365,70 @@ const edited=()=>S.rallies.some(r=>r.win||r.man||r.fav||r.del||r.moved);
 
 /* 8ms 단위 고음역 에너지(dB), 좌우 차이, 주변 소음 기준선 */
 function envelope(x,sr,ch){
- const hop=64,n=Math.floor(x.length/ch/hop),db=new Float32Array(n),bal=new Float32Array(n);let pL=0,pR=0;
+ const hop=Math.round(sr*0.008),n=Math.floor(x.length/ch/hop),db=new Float32Array(n),bal=new Float32Array(n);let pL=0,pR=0;
  for(let i=0;i<n;i++){let eL=0,eR=0;const o=i*hop*ch;for(let j=0;j<hop;j++){const k=o+j*ch,l=x[k],r=ch>1?x[k+1]:l,yl=l-0.97*pL,yr=r-0.97*pR;pL=l;pR=r;eL+=yl*yl;eR+=yr*yr}
   db[i]=10*Math.log10((eL+eR)/2/hop+1);bal[i]=10*Math.log10((eL+1)/(eR+1))}
  const B=Math.round(0.5*sr/hop),nb=Math.ceil(n/B),med=new Float32Array(nb);
  for(let b=0;b<nb;b++){const a=Array.from(db.subarray(b*B,Math.min(n,(b+1)*B))).sort((p,q)=>p-q);med[b]=a[a.length>>1]||0}
  const base=new Float32Array(n);
  for(let i=0;i<n;i++){const b=Math.floor(i/B);base[i]=Math.min(med[Math.max(0,b-1)],med[b],med[Math.min(nb-1,b+1)])}
- return{db,base,bal,fps:sr/hop};
+ return{db,base,bal,fps:sr/hop,hop,sr};
 }
 /* 타구 후보: 짧게 솟은 소리 전부 (세기·감쇠·좌우 차이를 같이 저장) */
-function candidates(env){
- const{db,base,bal,fps}=env,L=6,ref=Math.round(0.12*fps),T=[],St=[],D=[],Bl=[];let last=-1e9;
+function candidates(env,x,ch,off=0,lo=-1e9,hi=1e9){
+ const{db,base,bal,fps,hop,sr}=env,L=6,ref=Math.round(0.12*fps),T=[],St=[],D=[],Bl=[],FX=[];let last=-1e9;
  for(let i=L;i<db.length-10;i++){
   const d=db[i]-base[i];if(d<4||db[i]-db[i-3]<2)continue;
   let pk=true;for(let k=1;k<=L;k++)if(db[i-k]>db[i]||db[i+k]>db[i]){pk=false;break}
   if(!pk||i-last<ref)continue;
+  last=i;const t=off+i/fps;if(t<lo||t>=hi)continue;
   let m=-1e9;for(let k=5;k<=8;k++)m=Math.max(m,db[i+k]);
-  T.push(i/fps);St.push(d);D.push(db[i]-m);Bl.push(bal[i]);last=i;
+  T.push(t);St.push(d);D.push(db[i]-m);Bl.push(bal[i]);
+  if(x)FX.push(...feat(x,ch,sr,i*hop,db,i));
  }
- return{t:Float32Array.from(T),s:Float32Array.from(St),d:Float32Array.from(D),b:Float32Array.from(Bl),n:T.length};
+ return{v:x?2:1,sr,K:8,t:Float32Array.from(T),s:Float32Array.from(St),d:Float32Array.from(D),b:Float32Array.from(Bl),fx:Float32Array.from(FX),n:T.length};
+}
+/* 후보 소리의 주파수 특징 8개: 대역 비율 4개(~1k, 1~2k, 2~4k, 4~8kHz), 무게중심, 영교차율, 직전 대비 급변(flux), 0.12~0.2초 뒤 잔향 감쇠 */
+const FN=512,HANN=Float64Array.from({length:FN},(_,i)=>0.5-0.5*Math.cos(2*Math.PI*i/(FN-1))),fre=new Float64Array(FN),fim=new Float64Array(FN),PA=new Float64Array(FN/2+1),PB=new Float64Array(FN/2+1);
+function fft(re,im){
+ const n=re.length;
+ for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+ for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a),h=len>>1;
+  for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let k=0;k<h;k++){const p=i+k,q=p+h,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const nr=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=nr}}}
+}
+function spec(x,ch,st,P){
+ const n=x.length/ch;let z=0,prev=0;
+ for(let j=0;j<FN;j++){const k=st+j;let v=0;if(k>=0&&k<n)v=ch>1?(x[k*ch]+x[k*ch+1])/2:x[k];if(j&&(v>=0)!==(prev>=0))z++;prev=v;fre[j]=v*HANN[j];fim[j]=0}
+ fft(fre,fim);for(let b=0;b<=FN/2;b++)P[b]=fre[b]*fre[b]+fim[b]*fim[b];return z/FN;
+}
+function feat(x,ch,sr,p,db,i){
+ const zcr=spec(x,ch,p-64,PA);spec(x,ch,p-64-FN,PB);
+ const bw=sr/FN,band=[0,0,0,0];let tot=1e-9,cen=0,flux=0;
+ for(let b=1;b<=FN/2;b++){const f=b*bw,v=PA[b];tot+=v;cen+=f*v;band[f<1000?0:f<2000?1:f<4000?2:3]+=v;flux+=Math.max(0,Math.log10(v+1)-Math.log10(PB[b]+1))}
+ let m=-1e9;for(let k=15;k<=25&&i+k<db.length;k++)m=Math.max(m,db[i+k]);
+ return[band[0]/tot,band[1]/tot,band[2]/tot,band[3]/tot,cen/tot/(sr/2),zcr,flux/(FN/2),m>-1e9?db[i]-m:0];
+}
+const cat=(L,T)=>{const o=new T(L.reduce((a,x)=>a+x.length,0));let k=0;for(const x of L){o.set(x,k);k+=x.length}return o};
+/* 16kHz 스테레오로 5분씩 나눠 추출(앞뒤 2초 겹침) → 메모리 부담 없이 긴 영상도 처리 */
+async function extractCands(file,dur,onP){
+ const ff=await engine(p=>onP('분석 엔진 내려받는 중',p*0.1));
+ const mp=await ff.call({t:'mount',file});
+ const SR=16000,C=300,O=2,N=Math.max(1,Math.ceil(dur/C)),acc={t:[],s:[],d:[],b:[],fx:[]};
+ try{
+  for(let k=0;k<N;k++){
+   const a=k*C,s0=Math.max(0,a-O),e0=Math.min(dur,a+C+O),P=q=>onP(`소리 분석 중 ${k+1}/${N}`,0.1+0.9*(k+q)/N);P(0);
+   ff.L.log=msg=>{const m=/time=(\d+):(\d+):([\d.]+)/.exec(msg);if(m)P(0.85*Math.min(1,(+m[1]*3600+ +m[2]*60+ +m[3])/(e0-s0)))};
+   const r=await ff.call({t:'exec',args:['-ss',s0.toFixed(3),'-i',mp.name,'-t',(e0-s0).toFixed(3),'-vn','-ac','2','-ar',String(SR),'-f','s16le','/a.pcm']});
+   ff.L.log=null;
+   if(r.ret!==0){if(k===0)throw new Error('소리를 추출하지 못했어요');break}
+   const d=(await ff.call({t:'read',p:'/a.pcm'})).data;await ff.call({t:'rm',p:'/a.pcm'});
+   P(0.9);await sleep(0);
+   const x=new Int16Array(d.buffer,d.byteOffset,d.byteLength>>1),c=candidates(envelope(x,SR,2),x,2,s0,a,k===N-1?1e9:a+C);
+   for(const key in acc)acc[key].push(c[key]);
+  }
+ }finally{ff.L.log=null}
+ const t=cat(acc.t,Float32Array);
+ return{v:2,sr:SR,K:8,t,s:cat(acc.s,Float32Array),d:cat(acc.d,Float32Array),b:cat(acc.b,Float32Array),fx:cat(acc.fx,Float32Array),n:t.length};
 }
 const LO=[0,9,7.5,6,5,4],HI=11,DECW=[0,3,5,7],DECS=[0,2,4,5];
 const med=a=>{if(!a.length)return 0;const s=[...a].sort((p,q)=>p-q);return s[s.length>>1]};
@@ -373,7 +447,7 @@ function classify(c){
  return kind;
 }
 /* 강한 타구로 시작, 약한 타구는 리듬(직전 타구 뒤 0.5~2.6초)에 맞을 때만 이어 붙임 */
-function build(c){
+function build(c,dur=S.dur){
  const kind=classify(c),{minHits,pre,post}=S.set,gap=S.set.gap+(indoor()?0.5:0),groups=[];let cur=null;
  const close=()=>{if(cur&&cur.length>=minHits)groups.push(cur);cur=null};
  for(let i=0;i<c.n;i++){
@@ -389,7 +463,7 @@ function build(c){
  for(const h of groups){
   let good=0;for(let i=1;i<h.length;i++){const v=h[i][0]-h[i-1][0];if(v>=0.4&&v<=3)good++}
   const conf=h.length>1?good/(h.length-1):0,f=h[0][0],l=h[h.length-1][0];
-  const r={s:Math.max(0,f-pre),e:Math.min(S.dur,l+post),f,l,h,review:h.length<=3||conf<0.6};
+  const r={s:Math.max(0,f-pre),e:Math.min(dur,l+post),f,l,h,review:h.length<=3||conf<0.6};
   const p=m[m.length-1];
   if(p&&r.s<=p.e){p.e=Math.max(p.e,r.e);p.l=r.l;p.h=p.h.concat(r.h);p.review=p.review&&r.review}else m.push(r);
  }
@@ -466,7 +540,7 @@ pv.ontimeupdate=()=>{if(pvSeg&&pv.currentTime>=pvSeg.e)pv.pause()};
 pv.onclick=()=>{if(pv.paused){if(pvSeg&&(pv.currentTime>=pvSeg.e||pv.currentTime<pvSeg.s))pv.currentTime=pvSeg.s;pv.play()}else pv.pause()};
 function pausePv(){pv.pause()}
 
-function renderAll(){S.sc=scoreRun();renderQc();$('bkCard').hidden=!S.file;renderStats();renderTimeline();renderFilters();renderWarns();renderList();renderExport();if(S.step===3)renderEditor()}
+function renderAll(){S.sc=scoreRun();renderQc();$('bkCard').hidden=!S.file;$('bkLearnBox').hidden=!S.file||truthOf().length<3;renderCmpCard();renderStats();renderTimeline();renderFilters();renderWarns();renderList();renderExport();if(S.step===3)renderEditor()}
 function renderStats(){
  const L=live(),sc=S.sc;$('mCount').textContent=L.length+'개';
  const s=sc.s;$('mScore').textContent=`${s.g[0]} : ${s.g[1]}`;
@@ -728,6 +802,164 @@ $('bkIn').onchange=async e=>{
  S.rallies=d.rallies.filter(r=>r&&isFinite(r.s)&&isFinite(r.e)).map(r=>({...r,s:Math.max(0,Math.min(S.dur,+r.s)),e:Math.max(0,Math.min(S.dur,+r.e))})).sort((a,b)=>a.s-b.s);
  S.open=null;S.edit=0;S.win=null;save();renderAll();makeThumbs();toast(`랠리 ${live().length}개를 불러왔어요`);
 };
+
+/* ---------- 정답 비교 (개발자 모드) ---------- */
+/* 직접 표시한 랠리(첫 탭~끝 탭)를 정답으로, 같은 영상의 자동 분석 결과와 비교 */
+const truthOf=()=>live().filter(r=>r.man).map(r=>({f:Math.max(r.s,r.f??r.s),l:Math.min(r.e,r.l??r.e)})).filter(x=>x.l>x.f).sort((a,b)=>a.f-b.f);
+function cmpCalc(T,A){
+ const ov=(a,b)=>Math.min(a.l,b.l)-Math.max(a.f,b.f)+1>=0.5;
+ const mT=T.map(t=>A.filter(a=>ov(t,a))),mA=A.map(a=>T.filter(t=>ov(t,a))),M=[];let es=0,ee=0,nb=0;
+ T.forEach((t,i)=>{const m=mT[i];if(!m.length)M.push({k:'miss',f:t.f,l:t.l});else if(m.length>1)M.push({k:'split',f:t.f,l:t.l,n:m.length});else if(mA[A.indexOf(m[0])].length===1){es+=Math.abs(m[0].f-t.f);ee+=Math.abs(m[0].l-t.l);nb++}});
+ A.forEach((a,i)=>{const m=mA[i];if(!m.length)M.push({k:'false',f:a.f,l:a.l});else if(m.length>1)M.push({k:'merge',f:a.f,l:a.l,n:m.length})});
+ M.sort((p,q)=>p.f-q.f);const cnt=k=>M.filter(m=>m.k===k).length;
+ return{nT:T.length,nA:A.length,found:mT.filter(m=>m.length).length,fp:cnt('false'),merge:cnt('merge'),split:cnt('split'),es:nb?es/nb:null,ee:nb?ee/nb:null,M};
+}
+function cmpData(c,T,dur,play){const A=build(c,dur).map(r=>({f:r.f,l:r.l}));return{T,A,c,kinds:classify(c),dur,play,R:cmpCalc(T,A)}}
+const MK={miss:['놓침','miss'],false:['오검출','false'],merge:['합쳐짐','merge'],split:['쪼개짐','split']},SPAN=60;
+const clampW=(D,w)=>Math.max(0,Math.min(Math.max(0,D.dur-SPAN),w));
+const cmpV=document.createElement('video');cmpV.playsInline=true;cmpV.controls=true;cmpV.preload='metadata';
+function renderCmp(root,D){
+ const R=D.R,f1=v=>v==null?'-':v.toFixed(1),met=(l,v)=>`<div class="met"><span class="sub sm">${l}</span><b>${v}</b></div>`;
+ const keep=root._d?root._w0:null;if(cmpV.parentNode&&root.contains(cmpV)){cmpV.pause();cmpV.remove()}
+ root._d=D;
+ root.innerHTML=`<div class="g2">${met('찾은 랠리',`${R.found} / ${R.nT}`)}${met('잘못 찾음',R.fp)}${met('합쳐짐 · 쪼개짐',`${R.merge} · ${R.split}`)}${met('시작 · 끝 오차',`${f1(R.es)} · ${f1(R.ee)}초`)}</div>
+<div class="hrow mt"><b class="sm" data-lbl></b><span class="mu sm">밀어서 이동 · 탭하면 ${D.play?'재생':'이동'}</span></div>
+<canvas class="cmpcv"></canvas>
+<div class="lg4"><span><b style="background:#1D9E75"></b>정답</span><span><b style="background:var(--ac)"></b>자동</span><span><b style="border:1px dashed #E24B4A"></b>놓침</span><span>막대 = 소리 세기</span></div>
+${D.play?'<div class="vwrap cmpv" hidden></div>':''}
+<div class="sm mt" style="font-weight:600">틀린 곳 ${R.M.length}건${D.play?' (탭하면 그 위치 재생)':''}</div>
+${R.M.length?`<div class="mlist">${R.M.slice(0,40).map(m=>`<div class="mrow" data-goto="${m.f}"><span class="mk ${MK[m.k][1]}">${MK[m.k][0]}</span><span class="grow">${tf(m.f)} – ${tf(m.l)}${m.n?` · ${m.n}개`:''}</span><span class="sub">${D.play?'▶':'›'}</span></div>`).join('')}</div>${R.M.length>40?`<div class="mu sm mt">외 ${R.M.length-40}건</div>`:''}`:'<div class="obox">틀린 곳이 없어요</div>'}`;
+ root._w0=keep!=null?clampW(D,keep):clampW(D,(R.M.length?R.M[0].f:D.T.length?D.T[0].f:0)-15);
+ const cv=root.querySelector('.cmpcv');
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);root._drag={x:e.clientX,w:root._w0,m:false}};
+ cv.onpointermove=e=>{const g=root._drag;if(!g)return;const dx=e.clientX-g.x;if(Math.abs(dx)>6)g.m=true;if(g.m){root._w0=clampW(D,g.w-dx/cv.clientWidth*SPAN);drawCmp(root)}};
+ cv.onpointerup=cv.onpointercancel=e=>{const g=root._drag;root._drag=null;if(g&&!g.m&&e.type==='pointerup'){const rc=cv.getBoundingClientRect();cmpGo(root,root._w0+(e.clientX-rc.left)/rc.width*SPAN,false)}};
+ root.onclick=e=>{const r=e.target.closest('[data-goto]');if(r)cmpGo(root,+r.dataset.goto,true)};
+ requestAnimationFrame(()=>drawCmp(root));
+}
+function drawCmp(root){
+ const D=root._d,cv=root.querySelector&&root.querySelector('.cmpcv');if(!D||!cv||!cv.clientWidth)return;
+ const W=cv.clientWidth,H=96,dp=window.devicePixelRatio||1;cv.width=Math.round(W*dp);cv.height=H*dp;
+ const x=cv.getContext('2d');x.scale(dp,dp);x.clearRect(0,0,W,H);
+ const cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim(),w0=root._w0,X=t=>(t-w0)/SPAN*W,vis=o=>o.l>=w0&&o.f<=w0+SPAN;
+ const box=(o,y)=>{const a=X(o.f);x.fillRect(a,y,Math.max(3,X(o.l)-a),12)};
+ x.fillStyle='#1D9E75';D.T.filter(vis).forEach(o=>box(o,6));
+ x.fillStyle=col('--ac');D.A.filter(vis).forEach(o=>box(o,24));
+ x.strokeStyle='#E24B4A';x.setLineDash([3,2]);x.lineWidth=1;D.R.M.filter(m=>m.k==='miss'&&vis(m)).forEach(m=>{const a=X(m.f);x.strokeRect(a+0.5,24.5,Math.max(3,X(m.l)-a)-1,11)});x.setLineDash([]);
+ const c=D.c;let lo=0,hi=c.n;while(lo<hi){const m=(lo+hi)>>1;if(c.t[m]<w0)lo=m+1;else hi=m}
+ const k1=col('--sub'),k0=col('--ln');
+ for(let i=lo;i<c.n&&c.t[i]<=w0+SPAN;i++){const h=Math.max(2,Math.min(1,c.s[i]/20)*40),k=D.kinds[i];x.fillStyle=k===1?k1:k===2?'#7f77dd':k0;x.fillRect(X(c.t[i])-1,88-h,2,h)}
+ x.fillStyle=k0;x.fillRect(0,88,W,1);
+ root.querySelector('[data-lbl]').textContent=`${tf(w0)} – ${tf(w0+SPAN)}`;
+}
+function cmpGo(root,t,center){
+ const D=root._d;if(center){root._w0=clampW(D,t-15);drawCmp(root)}
+ if(!D.play||!S.url)return;const box=root.querySelector('.cmpv');if(!box)return;
+ box.style.aspectRatio=S.vw+'/'+S.vh;if(cmpV.parentNode!==box)box.appendChild(cmpV);if(cmpV.src!==S.url)cmpV.src=S.url;box.hidden=false;
+ const go=()=>{cmpV.currentTime=Math.max(0,t-1);cmpV.play().catch(()=>{})};if(cmpV.readyState)go();else cmpV.addEventListener('loadedmetadata',go,{once:true});
+ requestAnimationFrame(()=>box.scrollIntoView({behavior:'smooth',block:'nearest'}));
+}
+window.addEventListener('resize',()=>{for(const r of[$('cmpView'),$('devView')])if(r&&r._d)drawCmp(r)});
+const v2=()=>!!(S.cands&&S.cands.v===2);
+function renderCmpCard(){
+ const T=DEV&&S.file?truthOf():[];$('cmpCard').hidden=!T.length;if(!T.length)return;
+ $('cmpSub').textContent=`직접 표시 ${T.length}개를 정답으로 사용`;
+ $('cmpRun').textContent=v2()?'다시 계산':'자동 분석 실행';
+ if($('cmpBody').hidden)return;
+ if(!v2()){S.cmpSig=null;const r=$('cmpView');r._d=null;r.innerHTML='<div class="mu sm">이 영상의 16kHz 분석 결과가 아직 없어요. 아래 "자동 분석 실행"을 눌러 주세요. 직접 표시한 랠리는 바뀌지 않아요.</div>';return}
+ const sig=JSON.stringify([T,S.cands.n,S.set.place,S.set.sens,S.set.minHits,S.set.gap,S.set.voice,S.set.pre,S.set.post]);
+ if(sig===S.cmpSig)return;S.cmpSig=sig;
+ renderCmp($('cmpView'),cmpData(S.cands,T,S.dur,true));
+ if($('lrnSw').checked)idb.put('L:'+S.key,lrnRec());
+}
+$('cmpBtn').onclick=()=>{const b=$('cmpBody');b.hidden=!b.hidden;$('cmpArr').textContent=b.hidden?'▾':'▴';if(b.hidden){cmpV.pause();return}
+ S.cmpSig=null;lrnUI().then(renderCmpCard);requestAnimationFrame(()=>$('cmpCard').scrollIntoView({behavior:'smooth',block:'start'}))};
+const barP=id=>(t,p)=>{$(id).hidden=false;$(id+'T').textContent=t+(p!=null?` ${Math.round(p*100)}%`:'');$(id+'B').style.width=Math.round((p||0)*100)+'%'};
+$('cmpRun').onclick=async()=>{
+ if(v2()){S.cmpSig=null;renderCmpCard();return toast('지금 설정으로 다시 계산했어요')}
+ if(S.busy)return toast('작업 중이에요');
+ S.busy=true;const wl=await wake(),P=barP('cmpProg');
+ try{P('분석 엔진 준비 중',0);S.cands=await extractCands(S.file,S.dur,P);await idb.put('c2:'+S.key,S.cands);P('완료',1);S.cmpSig=null;renderCmpCard();toast(`타구음 후보 ${S.cands.n}개`)}
+ catch(e){console.error(e);toast(e.message||'분석에 실패했어요')}
+ finally{S.busy=false;if(wl)wl.release().catch(()=>{});setTimeout(()=>$('cmpProg').hidden=true,1500)}
+};
+$('cmpSave').onclick=()=>{
+ const D=$('cmpView')._d;if(!D)return toast('먼저 자동 분석을 실행해 주세요');
+ const r2=o=>({f:+o.f.toFixed(2),l:+o.l.toFixed(2)}),{M,...R}=D.R;
+ const data={app:'rally-cutter',type:'compare',ver:1,saved:new Date().toISOString(),video:{name:S.file.name,size:S.file.size,dur:+S.dur.toFixed(2)},
+  set:Object.fromEntries(['place','sens','minHits','gap','voice','pre','post'].map(k=>[k,S.set[k]])),result:R,mistakes:M.map(m=>({k:m.k,...r2(m),n:m.n})),truth:D.T.map(r2),auto:D.A.map(r2)};
+ saveBlob(new Blob([JSON.stringify(data)],{type:'application/json'}),`${baseName()} 비교 결과.json`);toast('비교 결과를 저장했어요');
+};
+/* 학습 데이터: IndexedDB 'L:' 아래에 후보 특징 + 정답 구간 보관 */
+const lrnRec=()=>({kind:'own',name:S.file.name,size:S.file.size,dur:+S.dur.toFixed(2),saved:new Date().toISOString(),place:S.set.place,truth:truthOf().map(t=>[+t.f.toFixed(2),+t.l.toFixed(2)]),c:S.cands});
+async function lrnUI(){
+ const ks=await idb.keys('L:');
+ $('lrnN').textContent=`학습 영상 ${ks.length}개 쌓임 · 3개부터 학습 가능`;$('devN').textContent=`학습 데이터 ${ks.length}개`;
+ $('lrnSw').checked=!!S.file&&ks.includes('L:'+S.key);
+}
+$('lrnSw').onchange=async()=>{
+ if($('lrnSw').checked){if(!v2()){$('lrnSw').checked=false;return toast('먼저 "자동 분석 실행"을 눌러 주세요')}await idb.put('L:'+S.key,lrnRec());toast('학습 데이터로 저장했어요')}
+ else{await idb.del('L:'+S.key);toast('학습 데이터에서 뺐어요')}
+ lrnUI();
+};
+
+/* ---------- 개선에 참여하기: 소리(16kHz AAC) + 직접 표시 구간을 한 파일로 ---------- */
+let bkOut=null;
+$('bkLearn').onclick=async()=>{
+ if(S.busy)return toast('작업 중이에요');
+ const T=truthOf();if(T.length<3)return toast('직접 표시한 랠리가 3개 이상 있어야 해요');
+ S.busy=true;const wl=await wake(),P=barP('bkProg');let ff=null;$('bkOut').innerHTML='';
+ try{
+  ff=await engine(p=>P('준비 중',p*0.1));const mp=await ff.call({t:'mount',file:S.file});
+  ff.L.log=msg=>{const m=/time=(\d+):(\d+):([\d.]+)/.exec(msg);if(m)P('소리 추출 중',0.1+0.85*Math.min(1,(+m[1]*3600+ +m[2]*60+ +m[3])/S.dur))};
+  const r=await ff.call({t:'exec',args:['-i',mp.name,'-vn','-ac','1','-ar','16000','-c:a','aac','-b:a','32k','/p.m4a']});ff.L.log=null;
+  if(r.ret!==0)throw new Error('소리를 추출하지 못했어요');
+  const d=(await ff.call({t:'read',p:'/p.m4a'})).data;await ff.call({t:'rm',p:'/p.m4a'});
+  const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(new Blob([d]))});
+  const data={app:'rally-cutter',type:'learn',ver:1,saved:new Date().toISOString(),video:{name:S.file.name,size:S.file.size,dur:+S.dur.toFixed(2)},place:S.set.place,
+   truth:T.map(t=>[+t.f.toFixed(2),+t.l.toFixed(2)]),audio:{mime:'audio/mp4',sr:16000,data:b64}};
+  bkOut={blob:new Blob([JSON.stringify(data)],{type:'application/json'}),name:`${baseName()} 학습 데이터.json`};
+  $('bkOut').innerHTML=`<div class="out"><span>${esc(bkOut.name)} · ${(bkOut.blob.size/1e6).toFixed(1)}MB</span><button data-b="dl">저장</button><button data-b="sh">공유</button></div>`;
+  P('완료',1);toast('파일을 만들었어요. 공유를 눌러 보내 주세요');
+  requestAnimationFrame(()=>$('bkOut').scrollIntoView({behavior:'smooth',block:'nearest'}));
+ }catch(e){console.error(e);toast(e.message||'파일을 만들지 못했어요');$('bkProg').hidden=true}
+ finally{if(ff)ff.L.log=null;S.busy=false;if(wl)wl.release().catch(()=>{})}
+};
+$('bkOut').onclick=e=>{
+ const b=e.target.closest('[data-b]');if(!b||!bkOut)return;
+ if(b.dataset.b==='dl')return saveBlob(bkOut.blob,bkOut.name);
+ const f=new File([bkOut.blob],bkOut.name,{type:'application/json'});
+ if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'랠리 추출 학습 데이터'}).catch(()=>{});else toast('이 기기에서는 공유를 쓸 수 없어요. 저장 후 보내 주세요');
+};
+
+/* ---------- 개발자 도구: 참여 파일 불러오기 · 학습 데이터 내보내기 ---------- */
+$('devImp').onclick=()=>$('devIn').click();
+$('devIn').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;if(S.busy)return toast('작업 중이에요');
+ let d;try{d=JSON.parse(await f.text())}catch(_){return toast('파일을 읽지 못했어요')}
+ if(!d||d.app!=='rally-cutter'||d.type!=='learn'||!d.audio||!Array.isArray(d.truth))return toast('개선 참여 파일이 아니에요');
+ S.busy=true;const wl=await wake(),P=barP('devProg');
+ try{
+  P('소리 불러오는 중',0);
+  const buf=await (await fetch('data:application/octet-stream;base64,'+d.audio.data)).arrayBuffer();
+  const c=await extractCands(new File([buf],'learn.m4a',{type:d.audio.mime||'audio/mp4'}),d.video.dur,P);
+  const T=d.truth.map(([f,l])=>({f,l})).sort((a,b)=>a.f-b.f);
+  $('devOut').innerHTML=`<div class="sep"></div><div class="hrow"><b class="sm">${esc(d.video.name)}</b><span class="sub sm">정답 ${T.length}개 · ${esc(d.place==='out'?'실외':'실내')}</span></div><div id="devView" class="mt"></div>`;
+  renderCmp($('devView'),cmpData(c,T,d.video.dur,false));
+  await idb.put('L:imp:'+d.video.name+'|'+d.video.size,{kind:'import',name:d.video.name,size:d.video.size,dur:d.video.dur,saved:d.saved,place:d.place,truth:d.truth,c});
+  await lrnUI();P('완료',1);toast('비교하고 학습 데이터에 추가했어요');
+  requestAnimationFrame(()=>$('devOut').scrollIntoView({behavior:'smooth',block:'nearest'}));
+ }catch(err){console.error(err);toast(err.message||'불러오지 못했어요')}
+ finally{S.busy=false;if(wl)wl.release().catch(()=>{});setTimeout(()=>$('devProg').hidden=true,1500)}
+};
+$('devExp').onclick=async()=>{
+ const ks=await idb.keys('L:');if(!ks.length)return toast('학습 데이터가 없어요');
+ const A=(a,n)=>Array.from(a,v=>+v.toFixed(n)),items=[];
+ for(const k of ks){const r=await idb.get(k);if(!r||!r.c)continue;const c=r.c;items.push({...r,c:{n:c.n,K:c.K,sr:c.sr,t:A(c.t,3),s:A(c.s,2),d:A(c.d,2),b:A(c.b,2),fx:A(c.fx,4)}})}
+ saveBlob(new Blob([JSON.stringify({app:'rally-cutter',type:'learnset',ver:1,saved:new Date().toISOString(),items})],{type:'application/json'}),'랠리 학습 데이터 모음.json');
+ toast(`학습 데이터 ${items.length}개를 저장했어요`);
+};
+$('advWrap').hidden=!DEV;$('devCard').hidden=!DEV;if(DEV)lrnUI();
 
 /* ---------- 3. 편집 ---------- */
 const ev=$('ev');let evSeg=null;

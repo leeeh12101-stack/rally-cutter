@@ -11,6 +11,7 @@
 :root{--bg:#f4f5f7;--card:#fff;--tx:#1b1d21;--sub:#5b6170;--mu:#8a90a0;--ln:#e3e5ea;--ac:#1f6feb;--acb:#e6f0fe;--act:#1557c0;--wb:#fff4d6;--wt:#8a5a00;--wf:#f0b429;--ob:#e3f6ea;--ot:#1c7a3e;--bb:#fde8e8;--bt:#b42318}
 @media(prefers-color-scheme:dark){:root{--bg:#121316;--card:#1c1e22;--tx:#eceef2;--sub:#a4aab6;--mu:#7a8090;--ln:#2e3138;--ac:#4c8dff;--acb:#1a2a45;--act:#9cc0ff;--wb:#3a2f12;--wt:#f5cf6b;--wf:#d9a21b;--ob:#173826;--ot:#7fd9a0;--bb:#3d1c1c;--bt:#ff9b94}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 -apple-system,"Noto Sans KR",sans-serif;-webkit-tap-highlight-color:transparent}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 8px;border-bottom:1px solid var(--ln)}
 .ttl{font-size:18px;font-weight:600;margin-bottom:8px}
@@ -105,6 +106,13 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .mk.miss{background:var(--bb);color:var(--bt)}.mk.merge,.mk.split{background:var(--wb);color:var(--wt)}.mk.false{background:var(--bg);color:var(--sub)}
 .lrow{display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--ln);font-size:14px}
 .sw{position:relative;width:44px;height:24px;flex-shrink:0}.sw input{opacity:0;width:0;height:0;position:absolute}.sw i{position:absolute;inset:0;border-radius:12px;background:var(--ln);transition:.15s}.sw i:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}.sw input:checked+i{background:var(--ac)}.sw input:checked+i:after{left:23px}
+.sv{color:var(--wt);font-weight:600}
+.mbd{background:var(--bg);border-radius:8px;padding:8px 10px;margin-top:8px}
+.mbh{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub);margin-bottom:2px}.mbh span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mbh span:last-child{flex-shrink:0}
+.mbh .bad{color:var(--bt)}
+.mbr{display:grid;grid-template-columns:minmax(0,1fr) 28px 40px;gap:6px;align-items:center;font-size:15px;height:28px}
+.mbr .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mbr b{text-align:center;font-weight:600}.mbr b.pt{color:var(--wt)}
+#mGuard .g2 button{height:40px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;font-size:13px;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;z-index:9}
 #toast.on{opacity:.95}
 </style>
@@ -117,7 +125,13 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div class="vrow"><img class="th" id="fth" alt=""><div class="grow"><div id="fname">영상을 선택해 주세요</div><div class="sub sm" id="fmeta">휴대폰에 있는 경기 영상</div></div><button id="fpick">영상 선택</button><input type="file" id="finput" accept="video/*" hidden></div>
   <div class="sep"></div>
   <div class="frow"><span>점수 방식</span><div><button class="pill" id="scoring"></button></div></div>
-  <div class="frow"><span>팀 이름</span><div class="g2"><input id="tA" maxlength="8"><input id="tB" maxlength="8"></div></div>
+  <div class="frow"><span>형식</span><div class="g2" id="fmtSel"><button class="chip" data-f="s">단식</button><button class="chip" data-f="d">복식</button></div></div>
+  <div class="frow" id="rowS"><span>선수 이름</span><div class="g2"><input id="tA" maxlength="8" aria-label="우리 선수"><input id="tB" maxlength="8" aria-label="상대 선수"></div></div>
+  <div id="rowD"><div class="frow"><span>우리 팀</span><div class="g2"><input id="pA1" maxlength="6" aria-label="우리 선수 1"><input id="pA2" maxlength="6" aria-label="우리 선수 2"></div></div>
+  <div class="frow"><span>상대 팀</span><div class="g2"><input id="pB1" maxlength="6" aria-label="상대 선수 1"><input id="pB2" maxlength="6" aria-label="상대 선수 2"></div></div></div>
+  <div class="frow"><span>첫 게임 서버</span><div class="g2" id="sv1Sel"></div></div>
+  <div class="frow" id="rowSv2"><span>둘째 게임 서버</span><div class="g2" id="sv2Sel"></div></div>
+  <div class="frow"><span></span><div class="mu sm" id="svOrd"></div></div>
   <div class="frow"><span>최종 스코어</span><div class="fs"><input id="fA" inputmode="numeric" maxlength="1"><span>:</span><input id="fB" inputmode="numeric" maxlength="1"><span class="mu sm">선택</span></div></div>
   <div class="srow"><span>시작 여유</span><input type="range" id="pre" min="0" max="6" step="1"><span id="preV"></span></div>
   <div class="srow"><span>종료 여유</span><input type="range" id="post" min="0" max="6" step="1"><span id="postV"></span></div>
@@ -234,7 +248,9 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div class="qhd"><button id="mExit" aria-label="닫기">✕</button><div>직접 표시</div><button id="mRate"></button></div>
   <div class="vwrap" id="mw"></div>
   <div class="tl" id="mTl"></div>
-  <div class="mu sm" id="mInfo"></div>
+  <div class="mbd" id="mBoard"></div>
+  <div class="mu sm mt" id="mInfo"></div>
+  <div id="mGuard" class="mt" hidden><div class="wbox" style="cursor:default" id="mGdT"></div><div class="g2"><button id="mGdY"></button><button id="mGdN">그대로 두기</button></div></div>
   <button class="mark wide mt" id="mBtn"></button>
   <div class="g2 mt" id="mWin" hidden><button class="mark sc wa" data-w="A" id="mSA"></button><button class="mark sc wb" data-w="B" id="mSB"></button><button class="mark sm2 wf" data-w="F">폴트·렛</button><button class="mark sm2 wn" data-w="X">점수 없음</button></div>
   <div class="g2 mt"><button id="mBack">5초 뒤로</button><button id="mUndo">마지막 표시 취소</button></div>
@@ -251,7 +267,7 @@ const LS='rallyCutter.';
 /* 개발자 모드: 주소 끝에 ?dev=1 (켜기) / ?dev=0 (끄기), 한 번 열면 기억 */
 const DEV=(()=>{try{const q=new URLSearchParams(location.search);if(q.has('dev')){if(q.get('dev')==='0')localStorage.removeItem(LS+'dev');else localStorage.setItem(LS+'dev','1');history.replaceState(null,'',location.pathname)}return localStorage.getItem(LS+'dev')==='1'}catch(e){return false}})();
 const CORE='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/';
-const DEF={ver:2,place:'in',qrate:2,mrate:2,snap:0,sens:3,minHits:2,pre:1,post:1,gap:3,voice:2,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:''};
+const DEF={ver:2,place:'in',qrate:2,mrate:2,snap:0,sens:3,minHits:2,pre:1,post:1,gap:3,voice:2,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:'',fmt:'d',pA1:'우리1',pA2:'우리2',pB1:'상대1',pB2:'상대2',sv1:'A1',sv2:'B1'};
 const DEFX={target:'sel',order:'time',gap:0.5,board:true,q:1080};
 const ld=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem(LS+k)||'{}'))}catch(e){return Object.assign({},d)}};
 const st=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
@@ -262,6 +278,21 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tf=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 const live=()=>S.rallies.filter(r=>!r.del);
+/* 단식/복식 이름과 서브 순서: 서버 키 A1·A2·B1·B2 (단식은 A·B) */
+const dbl=()=>S.set.fmt==='d';
+const pn=k=>S.set['p'+k]||DEF['p'+k];
+const tn=i=>dbl()?pn(i?'B1':'A1')+'·'+pn(i?'B2':'A2'):(i?S.set.tB:S.set.tA);
+const mate=k=>k[0]+(k[1]==='1'?'2':'1');
+const otherT=a=>a==='A'?'B':'A';
+function svOrder(){const a=/^[AB][12]$/.test(S.set.sv1)?S.set.sv1:'A1';if(!dbl())return[a[0],otherT(a[0])];let b=S.set.sv2;if(!/^[AB][12]$/.test(b)||b[0]===a[0])b=otherT(a[0])+'1';return[a,b,mate(a),mate(b)]}
+const svName=k=>k.length>1?pn(k):(k==='A'?S.set.tA:S.set.tB);
+/* 게임마다 순서대로, 타이브레이크는 첫 포인트 뒤 2포인트마다. 타이브레이크 다음 세트는 그때 먼저 리시브한 쪽부터 */
+function srvOf(s){const o=svOrder(),n=(s.gi||0)+(s.tb?Math.floor((s.p[0]+s.p[1]+1)/2):0);return o[n%o.length]}
+function teamHTML(i,sv){
+ const T=i?'B':'A';
+ if(!dbl()){const nm=esc(tn(i));return sv===T?`<span class="sv">● ${nm}</span>`:nm}
+ return[T+'1',T+'2'].map(k=>k===sv?`<span class="sv">● ${esc(pn(k))}</span>`:esc(pn(k))).join(' · ');
+}
 const num=r=>live().indexOf(r)+1;
 const baseName=()=>(S.file?S.file.name.replace(/\.[^.]+$/,''):'경기').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'경기';
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -293,7 +324,20 @@ $('snapSel').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.set
 $('mkStart').onclick=()=>{if(!S.file)return toast('먼저 영상을 선택해 주세요');if(S.busy)return toast('작업 중이에요');startMark()};
 $('place').onclick=e=>{const b=e.target.closest('[data-p]');if(!b||b.dataset.p===S.set.place)return;S.set.place=b.dataset.p;st('set',S.set);placeUI();if(S.cands)toast('"바꾼 설정으로 다시 계산"을 누르면 적용돼요')};
 $('scoring').onclick=()=>{S.set.scoring=S.set.scoring==='noad'?'deuce':'noad';scoringLabel();st('set',S.set);renderAll();toast(S.set.scoring==='noad'?'노애드: 40-40에서 다음 포인트로 게임이 끝나요':'듀스: 2포인트 앞서야 게임이 끝나요')};
-for(const k of['tA','tB','fA','fB']){const el=$(k);el.value=S.set[k];el.onchange=()=>{let v=el.value.trim();if(k[0]==='f')v=v.replace(/\D/g,'');if(k[0]==='t'&&!v)v=DEF[k];el.value=v;S.set[k]=v;st('set',S.set);renderAll()}}
+const NAMEK=['tA','tB','pA1','pA2','pB1','pB2'];
+for(const k of['tA','tB','fA','fB','pA1','pA2','pB1','pB2']){const el=$(k);el.value=S.set[k];el.onchange=()=>{let v=el.value.trim();if(k[0]==='f')v=v.replace(/\D/g,'');if(NAMEK.includes(k)&&!v)v=DEF[k];el.value=v;S.set[k]=v;st('set',S.set);fmtUI();renderAll()}}
+function fmtUI(){
+ const d=dbl(),o=svOrder(),ch=(k,on)=>`<button class="chip${on?' on':''}" data-k="${k}">${esc(svName(d?k:k[0]))}</button>`;
+ document.querySelectorAll('#fmtSel [data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===S.set.fmt));
+ $('rowS').hidden=d;$('rowD').hidden=!d;$('rowSv2').hidden=!d;
+ $('sv1Sel').innerHTML=(d?['A1','A2','B1','B2']:['A1','B1']).map(k=>ch(k,d?k===o[0]:k[0]===o[0])).join('');
+ if(d){const t=otherT(o[0][0]);$('sv2Sel').innerHTML=[t+'1',t+'2'].map(k=>ch(k,k===o[1])).join('')}
+ $('svOrd').textContent='서브 순서: '+o.map(svName).join(' → ');
+}
+$('fmtSel').onclick=e=>{const b=e.target.closest('[data-f]');if(!b||b.dataset.f===S.set.fmt)return;S.set.fmt=b.dataset.f;st('set',S.set);fmtUI();renderAll()};
+$('sv1Sel').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;S.set.sv1=b.dataset.k;if(S.set.sv2[0]===S.set.sv1[0])S.set.sv2=otherT(S.set.sv1[0])+'1';st('set',S.set);fmtUI();renderAll()};
+$('sv2Sel').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;S.set.sv2=b.dataset.k;st('set',S.set);fmtUI();renderAll()};
+fmtUI();
 $('advBtn').onclick=()=>{const a=$('adv');a.hidden=!a.hidden;$('advBtn').textContent=(a.hidden?'▾':'▴')+' 자동 분석 (조용한 곳용)';if(!a.hidden)requestAnimationFrame(()=>a.scrollIntoView({behavior:'smooth',block:'nearest'}))};
 function prog(t,p){$('prog').hidden=false;$('progT').textContent=t+(p!=null?` ${Math.round(p*100)}%`:'');$('progB').style.width=Math.round((p||0)*100)+'%'}
 
@@ -493,15 +537,15 @@ function point(s,w){
  else if(S.set.scoring==='noad')won=s.p[w]>=4;
  else won=s.p[w]>=4&&s.p[w]-s.p[o]>=2;
  if(!won)return false;
- s.g[w]++;s.p=[0,0];
+ s.g[w]++;s.p=[0,0];s.gi=(s.gi||0)+1;
  const setWon=s.tb||(s.g[w]>=6&&s.g[w]-s.g[o]>=2);s.tb=false;
  if(setWon){s.sets.push([...s.g]);s.g=[0,0];return'set'}
  if(s.g[0]===6&&s.g[1]===6)s.tb=true;
  return'game';
 }
-const snap=s=>({g:[...s.g],p:[...s.p],tb:s.tb,sets:s.sets.map(x=>[...x])});
+const snap=s=>({g:[...s.g],p:[...s.p],tb:s.tb,sets:s.sets.map(x=>[...x]),gi:s.gi,sv:srvOf(s)});
 function scoreRun(){
- const res={},s={g:[0,0],p:[0,0],tb:false,sets:[]};let stop=false,n=0;
+ const res={},s={g:[0,0],p:[0,0],tb:false,sets:[],gi:0};let stop=false,n=0;
  for(const r of live()){
   if(r.win==='X'){res[r.id]={x:1};continue}
   if(r.win==='F'){res[r.id]={fl:1,before:stop?null:snap(s)};continue}
@@ -521,9 +565,9 @@ function pl(s){
 const pts=s=>pl(s).join('-');
 function scoreText(sr){
  if(!sr)return'';if(sr.x)return'포인트 아님 (제외)';if(sr.fl)return sr.before?`폴트·렛 · ${pts(sr.before)} 그대로`:'폴트·렛';if(sr.wait)return'이전 포인트 입력 후 계산';
- const b=sr.before,g=`게임 ${b.g[0]}-${b.g[1]}${b.tb?' · 타이브레이크':''} · `;
+ const b=sr.before,g=`게임 ${b.g[0]}-${b.g[1]}${b.tb?' · 타이브레이크':''}${b.sv?' · 서브 '+svName(b.sv):''} · `;
  if(!sr.after)return g+pts(b);
- if(sr.ended)return g+pts(b)+` → ${sr.w===0?S.set.tA:S.set.tB} ${sr.ended==='set'?'세트':'게임'}`;
+ if(sr.ended)return g+pts(b)+` → ${tn(sr.w)} ${sr.ended==='set'?'세트':'게임'}`;
  return g+pts(b)+' → '+pts(sr.after);
 }
 function reviews(sc){
@@ -590,8 +634,8 @@ $('warns').onclick=e=>{
  const b=e.target.closest('[data-go]');if(b){S.filter='all';renderFilters();openCard(b.dataset.go)}
 };
 function winUI(r){
- if(r.win==='A')return`<span class="chip ok">${esc(S.set.tA)}</span>`;
- if(r.win==='B')return`<span class="chip bad">${esc(S.set.tB)}</span>`;
+ if(r.win==='A')return`<span class="chip ok">${esc(tn(0))}</span>`;
+ if(r.win==='B')return`<span class="chip bad">${esc(tn(1))}</span>`;
  if(r.win==='X')return`<span class="chip x">제외</span>`;
  if(r.win==='F')return`<span class="chip ft">폴트·렛</span>`;
  return`<span class="chip wt">입력 전</span>`;
@@ -610,7 +654,7 @@ function renderList(){
 <div class="sub sm">${esc(scoreText(sc.res[r.id]))}</div></div>${winUI(r)}</div>
 ${open?`<div class="rx"><div class="vwrap" style="aspect-ratio:${S.vw}/${S.vh}" id="pvw"><canvas id="pvb"></canvas></div>
 ${r.win!=='X'?`<p class="q">이 포인트는 누가 땄나요?</p>
-<div class="g2"><button class="big wa ${r.win==='A'?'sel':''}" data-a="win" data-v="A">${esc(S.set.tA)}</button><button class="big wb ${r.win==='B'?'sel':''}" data-a="win" data-v="B">${esc(S.set.tB)}</button></div>
+<div class="g2"><button class="big wa ${r.win==='A'?'sel':''}" data-a="win" data-v="A">${esc(tn(0))}</button><button class="big wb ${r.win==='B'?'sel':''}" data-a="win" data-v="B">${esc(tn(1))}</button></div>
 <div class="mu sm mt">누르면 다음 랠리가 자동으로 열리고 재생돼요</div>`:''}
 <div class="g2 mt"><button data-a="fl">${r.win==='F'?'폴트·렛 해제':'폴트·렛'}</button><button data-a="x">${r.win==='X'?'포인트로 되돌리기':'포인트 아님'}</button></div>
 <div class="g2 mt"><button data-a="fav">${r.fav?'★ 즐겨찾기 해제':'☆ 즐겨찾기'}</button><button data-a="sel">${r.sel?'✓ 내보내기 포함':'내보내기 제외됨'}</button></div>
@@ -679,13 +723,13 @@ function qShow(){
  const L=live();
  $('qTitle').textContent=`빠른 확인 ${L.indexOf(r)+1} / ${L.length}`;
  $('qRate').textContent=S.set.qrate+'배';
- $('qA').textContent=S.set.tA+' 점수';$('qB').textContent=S.set.tB+' 점수';
+ $('qA').textContent=tn(0)+' 점수';$('qB').textContent=tn(1)+' 점수';
  $('qA').classList.toggle('sel',r.win==='A');$('qB').classList.toggle('sel',r.win==='B');
  qTimes(r);qPlay(r.s);
 }
 function qTimes(r){
  $('qTime').textContent=`${tf(r.s)} ~ ${tf(r.e)} (${Math.round(r.e-r.s)}초)`;
- const b=S.sc.res[r.id];$('qScore').textContent=b&&b.before?'현재 '+pts(b.before).replace('-',' : '):'';
+ const b=S.sc.res[r.id];$('qScore').textContent=b&&b.before?'현재 '+pts(b.before).replace('-',' : ')+(b.before.sv?' · 서브 '+svName(b.before.sv):''):'';
  qSeg={s:r.s,e:r.e};
 }
 function qPlay(t){
@@ -722,36 +766,42 @@ function qExit(){qv.pause();show(2);makeThumbs()}
 $('qExit').onclick=qExit;
 
 /* 직접 표시: 영상을 빠르게 보면서 랠리 시작·끝을 탭 */
-let mk=null,kinds=null;
+let mk=null,kinds=null,mGd=null;
 $('mkGo').onclick=()=>startMark();
 function startMark(){
  const auto=live().filter(r=>!r.man);
  if(auto.length&&!confirm(`직접 표시로 랠리 목록을 새로 만들어요. 자동으로 찾은 랠리 ${auto.length}개는 '삭제된 랠리'로 옮겨져요 (나중에 복구 가능). 계속할까요?`))return;
  auto.forEach(r=>r.del=true);save();renderAll();
  kinds=S.cands?classify(S.cands):null;
- const mine=live();mk={start:null,added:[],pend:null};
- enterMode('m');useVideo('mw',true);$('mw').style.aspectRatio=S.vw+'/'+S.vh;$('mw').style.aspectRatio=S.vw+'/'+S.vh;qSeg=null;
- const t0=mine.length?mine[mine.length-1].e:0;
- const go=()=>{qv.currentTime=t0;qv.playbackRate=S.set.mrate};
+ const mine=live(),t0=mine.length?mine[mine.length-1].e:0;
+ mk={start:null,added:[],pend:null,good:t0,prog:false};mGd=null;$('mGuard').hidden=true;
+ enterMode('m');useVideo('mw',true);$('mw').style.aspectRatio=S.vw+'/'+S.vh;qSeg=null;
+ const go=()=>{mkSeek(t0);qv.playbackRate=S.set.mrate};
  if(qv.readyState)go();else qv.addEventListener('loadedmetadata',go,{once:true});
-renderMark();
+ renderMark();
 }
 /* 탭한 시각에서 반응 지연을 빼고, ±1.5초 안의 가장 가까운 타구음에 맞춤 */
 function snapHit(t,lo){
- const raw=t-0.3*qv.playbackRate,c=S.cands;
+ const raw=Math.max(lo,t-0.3*qv.playbackRate),c=S.cands;
  if(!S.set.snap||!c||!kinds)return{t:Math.max(0,raw),hit:false};
  let best=null;for(let i=0;i<c.n;i++){if(!kinds[i])continue;const x=c.t[i];if(x<lo)continue;if(Math.abs(x-raw)<=1.5&&(!best||Math.abs(x-raw)<Math.abs(best-raw)))best=x;if(x>raw+1.5)break}
  return best==null?{t:raw,hit:false}:{t:best,hit:true};
 }
+const lastEnd=()=>live().reduce((m,r)=>Math.max(m,r.l),0);
+const resTxt=r=>r.win==='A'?tn(0)+' 득점':r.win==='B'?tn(1)+' 득점':r.win==='F'?'폴트·렛':r.win==='X'?'점수 없음':'결과 미입력';
 $('mWin').onclick=e=>{
- const b=e.target.closest('[data-w]');if(!b||!mk||!mk.pend)return;
+ const b=e.target.closest('[data-w]');if(!b||!mk||!mk.pend||mGd)return;
  const r=S.rallies.find(x=>x.id===mk.pend.id);mk.pend=null;
- if(r){r.win=b.dataset.w;save();renderAll();toast(`#${num(r)} ${r.win==='A'?S.set.tA+' 점수':r.win==='B'?S.set.tB+' 점수':r.win==='F'?'폴트·렛 (같은 포인트 계속)':'점수 없음'}`)}
+ if(r){r.win=b.dataset.w;save();renderAll();const sr=S.sc.res[r.id];toast(`#${num(r)} ${resTxt(r)}`+(sr&&sr.after?` → ${sr.ended?tn(sr.w)+(sr.ended==='set'?' 세트':' 게임'):pts(sr.after).replace('-',' : ')}`:''))}
  renderMark();
 };
 $('mBtn').onclick=()=>{
+ if(mGd)return;
  const t=qv.currentTime;
- if(mk.start==null){mk.start=snapHit(t,0);toast(mk.start.hit?'시작 표시 (타구음에 맞춤)':'시작 표시');renderMark();return}
+ if(mk.start==null){
+  const le=lastEnd();
+  if(t<le)return toast(`이전 랠리 끝(${tf(le)}) 뒤에서 시작해 주세요`);
+  mk.start=snapHit(t,le?le+0.1:0);toast(mk.start.hit?'시작 표시 (타구음에 맞춤)':'시작 표시');renderMark();return}
  const en=snapHit(t,mk.start.t+0.3);
  if(en.t<=mk.start.t+0.5){toast('끝은 시작보다 뒤여야 해요');return}
  const f=mk.start.t,l=en.t,h=[];
@@ -759,19 +809,76 @@ $('mBtn').onclick=()=>{
  const r={id:uid(),s:+Math.max(0,f-S.set.pre).toFixed(2),e:+Math.min(S.dur,l+S.set.post).toFixed(2),f:+f.toFixed(2),l:+l.toFixed(2),h,hits:h.length,review:false,sel:true,fav:false,win:null,del:false,man:true};
  S.rallies.push(r);S.rallies.sort((a,b)=>a.s-b.s);mk.added.push(r.id);mk.pend={id:r.id,start:mk.start};mk.start=null;save();renderAll();renderMark();
 };
+/* 끝 표시 취소 → 시작 표시로 되돌림 */
+function cancelEnd(){const id=mk.pend.id;S.rallies=S.rallies.filter(r=>r.id!==id);mk.added=mk.added.filter(x=>x!==id);mk.start=mk.pend.start;mk.pend=null;save();renderAll()}
 $('mUndo').onclick=()=>{
- if(mk.pend){S.rallies=S.rallies.filter(r=>r.id!==mk.pend.id);mk.added.pop();mk.start=mk.pend.start;mk.pend=null;save();renderAll();toast('끝 표시를 취소했어요. 끝을 다시 눌러 주세요')}
+ if(mGd)return;
+ if(mk.pend){cancelEnd();toast('끝 표시를 취소했어요. 끝을 다시 눌러 주세요')}
  else if(mk.start!=null){mk.start=null;toast('시작 표시를 취소했어요')}
- else if(mk.added.length){const id=mk.added.pop();S.rallies=S.rallies.filter(r=>r.id!==id);save();renderAll();toast('마지막 랠리를 지웠어요')}
- else return toast('취소할 표시가 없어요');
+ else{const L=live();if(!L.length)return toast('취소할 표시가 없어요');
+  const r=L.reduce((a,b)=>b.l>a.l?b:a),n=num(r);S.rallies=S.rallies.filter(x=>x!==r);mk.added=mk.added.filter(x=>x!==r.id);save();renderAll();toast(`#${n} 랠리 표시를 지웠어요`)}
  renderMark();
 };
-$('mBack').onclick=()=>{qv.currentTime=Math.max(0,qv.currentTime-5)};
+/* 뒤로 갈 때 막는 것: 결과 입력 대기, 시작 표시보다 앞, 이미 표시한 랠리 안(끝 지점보다 앞) */
+function blockers(t){
+ if(mk.pend)return{k:'pend'};
+ if(mk.start!=null&&t<mk.start.t-0.05)return{k:'start'};
+ const R=live().filter(r=>r.l>t+0.05).sort((a,b)=>a.f-b.f);
+ return R.length?{k:'rally',R}:null;
+}
+function mkSeek(t){mk.prog=true;qv.currentTime=t}
+function tryBack(t,from){const b=blockers(t);if(!b){mkSeek(t);return}qv.pause();mGd={t,from,b};renderGuard()}
+function renderGuard(){
+ const g=$('mGuard');
+ if(!mGd){g.hidden=true;renderMark();return}
+ const b=mGd.b;let msg,btn;
+ if(b.k==='pend'){const r=S.rallies.find(x=>x.id===mk.pend.id);msg=`#${num(r)} 결과를 아직 안 골랐어요. 끝 표시를 취소해야 뒤로 갈 수 있어요. 시작 표시는 남아요.`;btn='끝 표시 취소하고 뒤로'}
+ else if(b.k==='start'){msg=`${tf(mk.start.t)}에 누른 시작 표시보다 앞으로 가요. 시작 표시를 취소해야 뒤로 갈 수 있어요.`;btn='시작 취소하고 뒤로'}
+ else if(b.R.length===1){const r=b.R[0];msg=`#${num(r)} 랠리(${tf(r.f)}~${tf(r.l)}, ${resTxt(r)}) 안으로 들어가요. 표시를 취소해야 뒤로 갈 수 있어요.`;btn=`#${num(r)} 취소하고 뒤로`}
+ else{const R=b.R;msg=`랠리 ${R.length}개(#${num(R[0])}~#${num(R[R.length-1])})보다 앞으로 가요. 모두 취소해야 뒤로 갈 수 있어요. 취소한 랠리는 결과 화면의 '삭제된 랠리'에서 되살릴 수 있어요.`;btn=`${R.length}개 취소하고 뒤로`}
+ $('mGdT').textContent=msg;$('mGdY').textContent=btn;g.hidden=false;renderMark();
+ requestAnimationFrame(()=>g.scrollIntoView({behavior:'smooth',block:'nearest'}));
+}
+$('mGdY').onclick=()=>{
+ if(!mGd)return;const{t,b}=mGd;let m;
+ if(b.k==='pend'){cancelEnd();m='끝 표시를 취소했어요'}
+ else if(b.k==='start'){mk.start=null;m='시작 표시를 취소했어요'}
+ else{if(b.R.length===1){m=`#${num(b.R[0])} 랠리 표시를 취소했어요`;S.rallies=S.rallies.filter(r=>r!==b.R[0])}else{m=`랠리 ${b.R.length}개 표시를 취소했어요`;b.R.forEach(r=>r.del=true)}
+  mk.added=mk.added.filter(id=>!b.R.some(r=>r.id===id));save();renderAll()}
+ toast(m);
+ const nb=blockers(t);if(nb){mGd.b=nb;renderGuard();return}
+ mGd=null;mkSeek(t);renderGuard();
+};
+$('mGdN').onclick=()=>{if(!mGd)return;const f=mGd.from;mGd=null;if(Math.abs(qv.currentTime-f)>0.05)mkSeek(f);renderGuard()};
+$('mBack').onclick=()=>{if(mGd)return;const c=qv.currentTime;tryBack(Math.max(0,c-5),c)};
+/* 영상 재생바로 앞쪽을 눌러도 같은 규칙: 일단 제자리로 돌리고 물어봄 */
+/* seeking 시점의 위치를 기억 (seeked 직전에 timeupdate가 먼저 오므로) */
+qv.addEventListener('seeking',()=>{if(S.step==='m'&&mk&&!mk.prog&&mk.from==null)mk.from=mk.good});
+qv.addEventListener('seeked',()=>{
+ if(S.step!=='m'||!mk)return;
+ const t=qv.currentTime,from=mk.from??mk.good;mk.from=null;
+ if(mk.prog){mk.prog=false;mk.good=t;return}
+ if(mGd){if(Math.abs(t-mGd.from)>0.05)mkSeek(mGd.from);return}
+ if(t<from-0.05){const b=blockers(t);if(b){qv.pause();mGd={t,from,b};mkSeek(from);renderGuard();return}}
+ mk.good=t;
+});
 $('mRate').onclick=()=>{S.set.mrate=S.set.mrate>=4?1:S.set.mrate+1;st('set',S.set);qv.playbackRate=S.set.mrate;$('mRate').textContent=S.set.mrate+'배'};
 let mRaf=0;
+/* 표시하는 동안 보이는 점수판: 결과 대기 중이면 그 포인트 전, 아니면 지금까지 입력한 점수 */
+function renderBoard(pr){
+ const sc=S.sc,L=live();if(!sc)return;
+ let s,miss=null;
+ if(pr){const b=sc.res[pr.id];s=b&&b.before}
+ if(!s){s=sc.s;miss=L.find(r=>!r.win&&(!pr||r.id!==pr.id))}
+ if(!s){$('mBoard').innerHTML='';return}
+ const sv=srvOf(s),p=pl(s),sets=s.sets.map((x,i)=>`${i+1}세트 ${x[0]}-${x[1]} · `).join('');
+ const nx=pr?`#${num(pr)} 결과 입력`:`다음 #${L.length+1}`;
+ const head=miss&&miss!==pr?`<span class="bad">#${num(miss)} 결과 미입력 · 그 전까지 점수</span>`:`<span>${sets}${s.sets.length+1}세트 · 게임 ${s.g[0]}-${s.g[1]}${s.tb?' · 타이브레이크':''}</span>`;
+ $('mBoard').innerHTML=`<div class="mbh">${head}<span>${nx}</span></div>`+[0,1].map(i=>`<div class="mbr"><div class="n">${teamHTML(i,sv)}</div><b>${s.g[i]}</b><b class="pt">${p[i]}</b></div>`).join('');
+}
 function renderMark(light){
  if(!mk||!S.dur)return;
- if(light){cancelAnimationFrame(mRaf);mRaf=requestAnimationFrame(()=>renderMark());return}
+ if(light){if(!qv.paused&&!qv.seeking&&!mk.prog)mk.good=qv.currentTime;cancelAnimationFrame(mRaf);mRaf=requestAnimationFrame(()=>renderMark());return}
  const P=t=>(t/S.dur*100).toFixed(2)+'%',W=t=>(t/S.dur*100).toFixed(2)+'%';
  let h=live().map(r=>`<i class="${r.win==='F'?'w':''}" style="left:${P(r.s)};width:${W(r.e-r.s)}"></i>`).join('');
  if(mk.start!=null)h+=`<i class="w" style="left:${P(mk.start.t)};width:${W(Math.max(0.5,qv.currentTime-mk.start.t))}"></i>`;
@@ -779,15 +886,20 @@ function renderMark(light){
  $('mTl').innerHTML=h;
  $('mInfo').textContent=`표시한 랠리 ${live().length}개 · ${tf(qv.currentTime)} / ${tf(S.dur)}`+(mk.start!=null?` · ${tf(mk.start.t)}부터 표시 중`:'');
  const b=$('mBtn');b.textContent=mk.start==null?'랠리 시작 표시':'랠리 끝 표시';b.classList.toggle('end',mk.start!=null);
- const pr=mk.pend&&S.rallies.find(x=>x.id===mk.pend.id);b.hidden=!!pr;$('mWin').hidden=!pr;
- if(pr){const sb=S.sc.res[pr.id];$('mInfo').textContent=`#${num(pr)} ${tf(pr.s)} ~ ${tf(pr.e)} · 누가 땄나요?`+(sb&&sb.before?` (현재 ${pts(sb.before).replace('-',' : ')})`:'');$('mSA').textContent=S.set.tA;$('mSB').textContent=S.set.tB}
+ const pr=mk.pend&&S.rallies.find(x=>x.id===mk.pend.id);b.hidden=!!pr||!!mGd;$('mWin').hidden=!pr||!!mGd;
+ if(pr){$('mInfo').textContent=`#${num(pr)} ${tf(pr.s)} ~ ${tf(pr.e)} · 누가 땄나요?`;$('mSA').textContent=tn(0);$('mSB').textContent=tn(1)}
+ renderBoard(pr);
  $('mRate').textContent=S.set.mrate+'배';
  $('mHelp').textContent=(S.set.snap&&S.cands?'표시한 지점은 가까운 타구음에 맞춰요. ':'탭이 늦는 만큼 자동으로 앞당겨 계산해요. ')+`앞뒤로 ${S.set.pre}초·${S.set.post}초 여유를 줘요.`;
 }
-$('mExit').onclick=()=>{if(mk&&mk.pend)mk.pend=null;if(mk&&mk.start!=null&&!confirm('끝을 표시하지 않은 랠리가 있어요. 버리고 나갈까요?'))return;mk=null;qv.pause();show(2);makeThumbs()};
+$('mExit').onclick=()=>{
+ if(!mk)return;
+ if(mk.pend){const r=S.rallies.find(x=>x.id===mk.pend.id);if(r&&!confirm(`#${num(r)} 누가 땄는지 아직 안 골랐어요. 결과 미입력으로 두고 나갈까요?`))return}
+ if(mk.start!=null&&!confirm('끝을 표시하지 않은 랠리가 있어요. 버리고 나갈까요?'))return;
+ mk=null;mGd=null;$('mGuard').hidden=true;qv.pause();show(2);makeThumbs()};
 
 /* ---------- 결과 백업 ---------- */
-const BK_SET=['scoring','tA','tB','fA','fB','pre','post'];
+const BK_SET=['scoring','tA','tB','fA','fB','pre','post','fmt','pA1','pA2','pB1','pB2','sv1','sv2'];
 $('bkSave').onclick=()=>{
  if(!S.file)return;
  const data={app:'rally-cutter',ver:1,saved:new Date().toISOString(),video:{name:S.file.name,size:S.file.size,dur:+S.dur.toFixed(2)},
@@ -805,7 +917,7 @@ $('bkIn').onchange=async e=>{
  if(!same&&!confirm(`지금 영상(${S.file.name})이 아닌 "${d.video?d.video.name:'알 수 없음'}"의 백업이에요. 그래도 불러올까요?`))return;
  if(edited()&&!confirm('지금 결과를 백업 내용으로 바꿔요. 계속할까요?'))return;
  for(const k of BK_SET)if(d.set&&k in d.set)S.set[k]=d.set[k];st('set',S.set);
- for(const k of['tA','tB','fA','fB'])$(k).value=S.set[k];scoringLabel();for(const k of['pre','post']){$(k).value=S.set[k];$(k+'V').textContent=lab[k](S.set[k])}
+ for(const k of['tA','tB','fA','fB','pA1','pA2','pB1','pB2'])$(k).value=S.set[k];scoringLabel();fmtUI();for(const k of['pre','post']){$(k).value=S.set[k];$(k+'V').textContent=lab[k](S.set[k])}
  S.rallies=d.rallies.filter(r=>r&&isFinite(r.s)&&isFinite(r.e)).map(r=>({...r,s:Math.max(0,Math.min(S.dur,+r.s)),e:Math.max(0,Math.min(S.dur,+r.e))})).sort((a,b)=>a.s-b.s);
  S.open=null;S.edit=0;S.win=null;save();renderAll();makeThumbs();toast(`랠리 ${live().length}개를 불러왔어요`);
 };
@@ -1043,15 +1155,20 @@ $('edAdd').onclick=()=>{
 };
 
 /* ---------- 점수판 ---------- */
+/* 서버 이름은 연두색 + 앞에 공 표시 */
 function drawBoard(x,W,H,s){
- const k=Math.min(W,H)/720,fs=Math.round(22*k),pad=10*k,rh=fs*1.5,names=[S.set.tA,S.set.tB],p=pl(s);
+ const k=Math.min(W,H)/720,fs=Math.round(22*k),pad=10*k,rh=fs*1.5,p=pl(s),sv=s.sv,BALL='#c8f03c';
+ const segs=i=>{const T=i?'B':'A';return dbl()?[[pn(T+'1'),T+'1'],[' · ',''],[pn(T+'2'),T+'2']]:[[tn(i),T]]};
  x.font=`600 ${fs}px sans-serif`;x.textBaseline='alphabetic';
- const nw=Math.max(...names.map(n=>x.measureText(n).width)),cw=fs*1.7,bw=pad*3+nw+cw*2,bh=rh*2+pad,X=16*k,Y=16*k;
+ const dw=fs*0.8,tw=i=>segs(i).reduce((a,[t])=>a+x.measureText(t).width,0);
+ const nw=dw+Math.max(tw(0),tw(1)),cw=fs*1.7,bw=pad*3+nw+cw*2,bh=rh*2+pad,X=16*k,Y=16*k;
  x.fillStyle='rgba(12,16,24,.8)';if(x.roundRect){x.beginPath();x.roundRect(X,Y,bw,bh,6*k);x.fill()}else x.fillRect(X,Y,bw,bh);
  for(let i=0;i<2;i++){
   const y=Y+pad/2+rh*i+rh*0.72;
-  x.textAlign='left';x.fillStyle='#fff';x.fillText(names[i],X+pad,y);
-  x.textAlign='center';x.fillText(String(s.g[i]),X+pad*2+nw+cw*0.5,y);
+  x.textAlign='left';let nx=X+pad+dw;const sg=segs(i);
+  if(sv&&sg.some(g=>g[1]===sv)){x.fillStyle=BALL;x.beginPath();x.arc(X+pad+dw*0.35,y-fs*0.35,fs*0.22,0,Math.PI*2);x.fill()}
+  for(const[t,key]of sg){x.fillStyle=key&&key===sv?BALL:'#fff';x.fillText(t,nx,y);nx+=x.measureText(t).width}
+  x.textAlign='center';x.fillStyle='#fff';x.fillText(String(s.g[i]),X+pad*2+nw+cw*0.5,y);
   x.fillStyle='#ffd34d';x.fillText(p[i],X+pad*2+nw+cw*1.5,y);
  }
  if(s.tb){x.font=`600 ${Math.round(fs*0.6)}px sans-serif`;x.textAlign='left';x.fillStyle='#ffd34d';x.fillText('타이브레이크',X,Y+bh+fs*0.8)}

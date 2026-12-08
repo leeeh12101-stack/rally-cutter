@@ -6,6 +6,7 @@
 <title>랠리 추출</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#174A43">
 <style>
 :root{--bg:#F6F7F5;--card:#fff;--tx:#202522;--sub:#5C635F;--mu:#8C928E;--ln:#E3E6E3;--ac:#174A43;--acb:#EEF2E2;--act:#174A43;--pt:#B8C96B;--wb:#FFF4D6;--wt:#8A5A00;--wf:#E9B22E;--ob:#E4F0DA;--ot:#2E6B35;--bb:#FBE8E4;--bt:#B4412F;--sh:0 1px 2px rgba(23,74,67,.06),0 8px 22px rgba(23,74,67,.07)}
@@ -353,6 +354,7 @@ input:focus{border-color:var(--pt)}
   <button class="mark wide mt" id="mBtn"></button>
   <div class="g2 mt" id="mWin" hidden><button class="mark sc wa" data-w="A" id="mSA"></button><button class="mark sc wb" data-w="B" id="mSB"></button><button class="mark sm2 wf" data-w="F">폴트</button><button class="mark sm2 wf" data-w="L">렛</button><button class="mark sm2 wn" data-w="?">애매 (나중에 확인)</button><button class="mark sm2 wn" data-w="X">점수 없음</button></div>
   <div class="card mt" id="mTag" hidden style="margin-bottom:0"></div>
+  <div id="mRp" class="mt" hidden><div class="g2"><button class="mark sm2 wn" id="mRpB">↺ 다시 보기 3초</button><button class="mark sm2" id="mGoOn">▶ 계속</button></div><div class="hrow"><button class="fold" id="mAuto"></button><span class="mu sm" style="align-self:center">길게 누르면 5초</span></div></div>
   <div class="g3n mt" id="mNav"><button id="mBack" data-d="-1">◀◀ 5초</button><button id="mUndo">마지막 표시 취소</button><button id="mFwd" data-d="1">5초 ▶▶</button></div>
   <div class="mu sm mt" id="mHelp"></div>
  </div>
@@ -367,7 +369,7 @@ const LS='rallyCutter.';
 /* 개발자 모드: 주소 끝에 ?dev=1 (켜기) / ?dev=0 (끄기), 한 번 열면 기억 */
 const DEV=(()=>{try{const q=new URLSearchParams(location.search);if(q.has('dev')){if(q.get('dev')==='0')localStorage.removeItem(LS+'dev');else localStorage.setItem(LS+'dev','1');history.replaceState(null,'',location.pathname)}return localStorage.getItem(LS+'dev')==='1'}catch(e){return false}})();
 const CORE='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/';
-const DEF={ver:2,amode:'model',place:'in',qrate:2,mrate:2,snap:0,sens:3,minHits:2,pre:1,post:1,gap:3,voice:2,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:'',fmt:'d',pA1:'우리1',pA2:'우리2',pB1:'상대1',pB2:'상대2',sv1:'A1',sv2:'B1',detail:0};
+const DEF={ver:2,amode:'model',place:'in',qrate:2,mrate:2,snap:0,sens:3,minHits:2,pre:1,post:1,gap:3,voice:2,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:'',fmt:'d',pA1:'우리1',pA2:'우리2',pB1:'상대1',pB2:'상대2',sv1:'A1',sv2:'B1',detail:0,mauto:0};
 const DEFX={target:'sel',order:'time',board:true,q:1080};
 const ld=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem(LS+k)||'{}'))}catch(e){return Object.assign({},d)}};
 const st=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
@@ -996,7 +998,8 @@ document.querySelector('#sq').addEventListener('click',e=>{
 });
 $('qPrev').onclick=()=>{const L=live(),r=qCur(),i=L.indexOf(r);if(i>0){S.qc.id=L[i-1].id;S.qc.all=true;qShow()}else toast('첫 후보예요')};
 $('qRate').onclick=()=>{S.set.qrate=nextRate(S.set.qrate);st('set',S.set);qv.playbackRate=S.set.qrate;$('qRate').textContent=S.set.qrate+'배'};
-qv.addEventListener('play',()=>{qv.playbackRate=S.step==='m'?S.set.mrate:S.set.qrate});
+qv.addEventListener('play',()=>{qv.playbackRate=S.step==='m'?(mk&&mk.rp?0.5:S.set.mrate):S.set.qrate;
+ if(S.step==='m'&&mk&&mk.hold&&!mk.rp){mk.hold=null;renderMark()}});
 function qExit(){qv.pause();show(2);makeThumbs()}
 $('qExit').onclick=qExit;
 
@@ -1009,7 +1012,7 @@ function startMark(){
  auto.forEach(r=>r.del=true);save();renderAll();
  kinds=S.cands?classify(S.cands):null;
  const mine=live(),t0=mine.length?mine[mine.length-1].e:0;
- mk={start:null,added:[],pend:null,good:t0,prog:false,tag:null};mGd=null;$('mGuard').hidden=true;
+ mk={start:null,added:[],pend:null,good:t0,prog:false,tag:null,hold:null,rp:null};mGd=null;$('mGuard').hidden=true;
  enterMode('m');useVideo('mw',true);$('mw').style.aspectRatio=S.vw+'/'+S.vh;qSeg=null;
  const go=()=>{mkSeek(t0);qv.playbackRate=S.set.mrate};
  if(qv.readyState)go();else qv.addEventListener('loadedmetadata',go,{once:true});
@@ -1029,7 +1032,8 @@ $('mWin').onclick=e=>{
  const r=S.rallies.find(x=>x.id===mk.pend.id);mk.pend=null;
  if(r){const w=b.dataset.w;if(w==='?'){r.win=null;r.amb=true;r.review=true}else{r.win=w;r.amb=false}fixTag(r);save();renderAll();const sr=S.sc.res[r.id];
   toast(w==='?'?`#${num(r)} 애매 · 결과 화면에서 나중에 골라요`:`#${num(r)} ${resTxt(r)}`+(sr&&sr.after?` → ${sr.ended?tn(sr.w)+(sr.ended==='set'?' 세트':' 게임'):pts(sr.after).replace('-',' : ')}`:''));
-  mk.tag=(w==='A'||w==='B')?r.id:null}
+  mk.tag=(w==='A'||w==='B')?r.id:null;
+  if(!mk.tag&&mk.hold){goOn();return}}
  renderMark();
 };
 $('mBtn').onclick=()=>{
@@ -1045,8 +1049,30 @@ $('mBtn').onclick=()=>{
  if(S.cands&&kinds)for(let i=0;i<S.cands.n;i++){const x=S.cands.t[i];if(x>=f-0.01&&x<=l+0.01&&kinds[i])h.push([+x.toFixed(2),kinds[i]])}
  const r={id:uid(),s:+Math.max(0,f-S.set.pre).toFixed(2),e:+Math.min(S.dur,l+S.set.post).toFixed(2),f:+f.toFixed(2),l:+l.toFixed(2),h,hits:h.length,review:false,sel:true,fav:false,win:null,del:false,man:true,
   tap:[+(mk.start.raw??f).toFixed(2),mk.start.rate||1,+t.toFixed(2),qv.playbackRate]};
+ qv.pause();mk.hold={t,id:r.id};
  S.rallies.push(r);S.rallies.sort((a,b)=>a.s-b.s);mk.added.push(r.id);mk.pend={id:r.id,start:mk.start};mk.start=null;save();renderAll();renderMark();
+ if(S.set.mauto)replay(3);
 };
+/* 끝을 누르면 멈춤 → 결과·태그 고른 뒤 [계속]. 다시 보기 = 끝 지점 3초(길게 5초) 전부터 0.5배속, 끝 지점에서 다시 멈춤 */
+function rpTo(){const r=mk.hold&&S.rallies.find(x=>x.id===mk.hold.id);return Math.max(mk.hold.t,r?r.l:0)}
+function rpStop(back){if(!mk||!mk.rp)return;const p=mk.rp;mk.rp=null;cancelAnimationFrame(p.raf);qv.pause();$('mFast').hidden=true;if(back!==false)mkSeek(p.to);renderMark()}
+function replay(d){
+ if(!mk||!mk.hold||mGd)return;
+ if(mk.rp)rpStop(false);
+ const to=rpTo(),from=Math.max(0,to-d);
+ mk.rp={to,raf:0};const ov=$('mFast');ov.textContent='↺ 0.5×';ov.hidden=false;
+ const tick=()=>{if(!mk||!mk.rp)return;if(qv.currentTime>=to-0.02||qv.ended){rpStop();return}mk.rp.raf=requestAnimationFrame(tick)};
+ const go=()=>{if(!mk||!mk.rp)return;qv.playbackRate=0.5;qv.play().then(()=>{qv.playbackRate=0.5}).catch(()=>{});mk.rp.raf=requestAnimationFrame(tick)};
+ if(Math.abs(qv.currentTime-from)<0.02)go();else{qv.addEventListener('seeked',go,{once:true});mkSeek(from)}
+ renderMark();
+}
+function goOn(){if(!mk||!mk.hold)return;if(mk.rp)rpStop();mk.hold=null;renderMark();qv.play().catch(()=>{})}
+$('mGoOn').onclick=goOn;
+{const b=$('mRpB');let tm=null,lng=false;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();lng=false;clearTimeout(tm);tm=setTimeout(()=>{lng=true;replay(5)},500)});
+ b.addEventListener('pointerup',()=>{clearTimeout(tm);if(!lng)replay(3)});
+ b.addEventListener('pointercancel',()=>clearTimeout(tm));b.addEventListener('contextmenu',e=>e.preventDefault())}
+$('mAuto').onclick=()=>{S.set.mauto=S.set.mauto?0:1;st('set',S.set);renderMark();toast(S.set.mauto?'끝을 누르면 3초 다시 보기를 자동으로 보여줘요':'자동 다시 보기를 껐어요')};
 /* 재생 중 매 프레임 다시 그려도 버튼이 바뀌지 않게 (탭이 끊기지 않도록) */
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
 /* 결과 직후 태그 줄: 안 눌러도 재생은 계속, 다음 시작 표시를 누르면 닫힘 */
@@ -1060,12 +1086,12 @@ $('mTag').onclick=e=>{const b=e.target.closest('[data-tg]');if(!b||!mk||!mk.tag)
 /* 끝 표시 취소 → 시작 표시로 되돌림 */
 function cancelEnd(){const id=mk.pend.id;S.rallies=S.rallies.filter(r=>r.id!==id);mk.added=mk.added.filter(x=>x!==id);mk.start=mk.pend.start;mk.pend=null;save();renderAll()}
 $('mUndo').onclick=()=>{
- if(mGd)return;mk.tag=null;
+ if(mGd)return;mk.tag=null;const hd=!!mk.hold;if(mk.rp)rpStop();mk.hold=null;
  if(mk.pend){cancelEnd();toast('끝 표시를 취소했어요. 끝을 다시 눌러 주세요')}
  else if(mk.start!=null){mk.start=null;toast('시작 표시를 취소했어요')}
  else{const L=live();if(!L.length)return toast('취소할 표시가 없어요');
   const r=L.reduce((a,b)=>b.l>a.l?b:a),n=num(r);S.rallies=S.rallies.filter(x=>x!==r);mk.added=mk.added.filter(x=>x!==r.id);save();renderAll();toast(`#${n} 랠리 표시를 지웠어요`)}
- renderMark();
+ renderMark();if(hd)qv.play().catch(()=>{});
 };
 /* 뒤로 갈 때 막는 것: 결과 입력 대기, 시작 표시보다 앞, 이미 표시한 랠리 안(끝 지점보다 앞) */
 function blockers(t){
@@ -1075,7 +1101,7 @@ function blockers(t){
  return R.length?{k:'rally',R}:null;
 }
 function mkSeek(t){mk.prog=true;qv.currentTime=t}
-function tryBack(t,from){const b=blockers(t);if(!b){mkSeek(t);return}qv.pause();mGd={t,from,b};renderGuard()}
+function tryBack(t,from){const b=blockers(t);if(!b){mkSeek(t);return}if(mk.rp)rpStop(false);qv.pause();mGd={t,from,b};renderGuard()}
 function renderGuard(){
  const g=$('mGuard');
  if(!mGd){g.hidden=true;renderMark();return}
@@ -1117,9 +1143,9 @@ function navStep(dir,d){
 for(const id of['mBack','mFwd']){
  const b=$(id),dir=+b.dataset.d;let hold=null;
  const end=()=>{if(!hold)return;const h=hold;hold=null;clearTimeout(h.tm);clearInterval(h.iv);$('mFast').hidden=true;
-  if(!h.fast){if(!mGd)navStep(dir,5)}else if(h.wasPlay&&!mGd&&!mk.pend)qv.play().catch(()=>{})};
+  if(!h.fast){if(!mGd)navStep(dir,5)}else if(h.wasPlay&&!mGd&&!mk.pend&&!mk.hold)qv.play().catch(()=>{})};
  b.addEventListener('pointerdown',e=>{
-  if(!mk||mGd)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}
+  if(!mk||mGd)return;e.preventDefault();if(mk.rp)rpStop(false);try{b.setPointerCapture(e.pointerId)}catch(_){}
   hold={fast:false,wasPlay:!qv.paused,tm:setTimeout(()=>{
    if(!hold)return;hold.fast=true;hold.t0=performance.now();hold.pos=qv.currentTime;hold.last=hold.t0;qv.pause();
    const ov=$('mFast');ov.hidden=false;
@@ -1168,7 +1194,9 @@ function renderMark(light){
  $('mTl').innerHTML=h;
  $('mInfo').textContent=`표시한 랠리 ${live().length}개 · ${tf(qv.currentTime)} / ${tf(S.dur)}`+(mk.start!=null?` · ${tf(mk.start.t)}부터 표시 중`:'');
  const b=$('mBtn');b.textContent=mk.start==null?'랠리 시작 표시':'랠리 끝 표시';b.classList.toggle('end',mk.start!=null);
- const pr=mk.pend&&S.rallies.find(x=>x.id===mk.pend.id);b.hidden=!!pr||!!mGd;$('mWin').hidden=!pr||!!mGd;
+ const pr=mk.pend&&S.rallies.find(x=>x.id===mk.pend.id);b.hidden=!!pr||!!mGd||!!mk.hold;$('mWin').hidden=!pr||!!mGd;
+ const rp=$('mRp'),rpw=rp.hidden;rp.hidden=!mk.hold||!!mGd;$('mAuto').textContent='끝 누르면 자동 다시 보기: '+(S.set.mauto?'켬':'끔');
+ if(rpw&&!rp.hidden)requestAnimationFrame(()=>rp.scrollIntoView({behavior:'smooth',block:'nearest'}));
  if(pr){$('mInfo').textContent=`#${num(pr)} ${tf(pr.s)} ~ ${tf(pr.e)} · 누가 땄나요?`;$('mSA').textContent=tn(0);$('mSB').textContent=tn(1)}
  renderBoard(pr);renderTag(pr);
  $('mRate').textContent=S.set.mrate+'배';
@@ -1178,7 +1206,7 @@ $('mExit').onclick=()=>{
  if(!mk)return;
  if(mk.pend){const r=S.rallies.find(x=>x.id===mk.pend.id);if(r&&!confirm(`#${num(r)} 누가 땄는지 아직 안 골랐어요. 결과 미입력으로 두고 나갈까요?`))return}
  if(mk.start!=null&&!confirm('끝을 표시하지 않은 랠리가 있어요. 버리고 나갈까요?'))return;
- mk=null;mGd=null;$('mGuard').hidden=true;qv.pause();show(2);makeThumbs()};
+ if(mk.rp)rpStop(false);mk=null;mGd=null;$('mGuard').hidden=true;qv.pause();show(2);makeThumbs()};
 
 /* ---------- 결과 백업 ---------- */
 const BK_SET=['scoring','tA','tB','fA','fB','pre','post','fmt','pA1','pA2','pB1','pB2','sv1','sv2','detail'];

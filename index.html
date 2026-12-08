@@ -981,7 +981,7 @@ ${tagHTML(r,'<p class="q">어떻게 끝났나요? (선택)</p>')}
 <div class="g3 mt"><button data-a="fl" data-v="F">${r.win==='F'?'폴트 해제':'폴트'}</button><button data-a="fl" data-v="L">${r.win==='L'?'렛 해제':'렛'}</button><button data-a="x">${r.win==='X'?'포인트로 되돌리기':'포인트 아님'}</button></div>
 ${r.win!=='X'?`<div class="mt">${fixHTML(r)}</div>`:''}
 <div class="g2 mt"><button data-a="fav">${r.fav?'★ 즐겨찾기 해제':'☆ 즐겨찾기'}</button><button data-a="sel">${r.sel?'✓ 내보내기 포함':'내보내기 제외됨'}</button></div>
-<button class="wide mt" data-a="edit">편집 →</button></div>`:''}</div>`}).join(''):'<div class="empty">해당하는 랠리가 없어요</div>';
+<div class="g2 mt"><button data-a="split">✂ 여기서 나누기</button><button data-a="edit">편집 →</button></div></div>`:''}</div>`}).join(''):'<div class="empty">해당하는 랠리가 없어요</div>';
  if(S.open){const w=$('pvw'),r=S.rallies.find(x=>x.id===S.open);if(w&&r){w.insertBefore(pv,w.firstChild);if(pv.src!==S.url)pv.src=S.url;pvSeg={s:r.s,e:r.e};
   const c=$('pvb'),W=640,H=Math.round(640*S.vh/S.vw);c.width=W;c.height=H;const b=sc.res[r.id];if(b&&b.before)drawBoard(c.getContext('2d'),W,H,b.before)}}
  const D=S.rallies.filter(r=>r.del);
@@ -1008,6 +1008,7 @@ $('list').onclick=e=>{
  if(a==='fl'){const v=b.dataset.v;r.win=r.win===v?null:v;if(r.win)r.amb=r.review=false;fixTag(r);save();renderAll();return}
  if(a==='fav'){r.fav=!r.fav;save();renderAll();return}
  if(a==='sel'){r.sel=!r.sel;save();renderAll();return}
+ if(a==='split'){pv.pause();const n=splitRally(r,pv.currentTime);if(n){S.open=n.id;renderAll();openCard(n.id)}return}
  if(a==='edit'){S.edit=live().indexOf(r);pv.pause();show(3)}
 };
 $('deleted').onclick=e=>{
@@ -1195,6 +1196,16 @@ $('mw').addEventListener('click',()=>{if(!mk||!mk.rp)return;const ov=$('mFast');
 $('mAuto').onclick=()=>{S.set.mauto=S.set.mauto?0:1;st('set',S.set);renderMark();toast(S.set.mauto?'끝을 누르면 3초 다시 보기를 자동으로 보여줘요':'자동 다시 보기를 껐어요')};
 /* 재생 중 매 프레임 다시 그려도 버튼이 바뀌지 않게 (탭이 끊기지 않도록) */
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+/* ---------- 랠리 나누기: 멈춘 지점에서 둘로. 원래 결과·태그는 뒤 랠리, 앞 랠리는 결과 미입력 ---------- */
+function splitRally(r,t){
+ const f=r.f??r.s,l=r.l??r.e;
+ if(!(t>f+1&&t<l-1)){toast('나눌 지점에서 멈춘 뒤 눌러 주세요 (랠리 시작·끝에서 1초 넘게 안쪽)');return null}
+ keepUndo('나누기 전',S.rallies,true);
+ const t2=+t.toFixed(2),A={id:uid(),s:r.s,e:+Math.min(S.dur,t2+S.set.post).toFixed(2),f:+f.toFixed(2),l:t2,h:(r.h||[]).filter(x=>x[0]<=t2),review:false,sel:r.sel,fav:false,win:null,del:false,man:r.man};
+ A.hits=A.h.length;if(r.fix){A.fix=r.fix;delete r.fix}
+ r.h=(r.h||[]).filter(x=>x[0]>t2);r.hits=r.h.length;r.f=t2;r.s=+Math.max(0,t2-S.set.pre).toFixed(2);delete r.tap;
+ S.rallies.push(A);S.rallies.sort((a,b)=>a.s-b.s);save();toast(`#${num(A)}와 #${num(r)}로 나눴어요. #${num(A)} 결과를 골라 주세요`);return A;
+}
 /* ---------- 점수 맞추기: 실제 경기에서 점수가 헷갈렸을 때 이 랠리 시작 전 점수를 직접 정함 (통계는 그대로) ---------- */
 let fxD=null;
 function fixHTML(r){
@@ -1244,7 +1255,7 @@ function renderEd(){
  if(!r){box.hidden=true;if(mk.ed)mk.ed=null;return}
  const on=v=>(v==='?'?(!r.win&&r.amb):r.win===v)?' on':'';
  setH(box,`<div class="tgh"><span>#${num(r)} 결과 고치기 · ${tf(r.f??r.s)}</span><button class="primary" data-ed="done" style="height:30px;font-size:12px;padding:0 14px">완료</button></div>
-<button class="wide mt" data-ed="see">${mk.ed.see?'❚❚ 멈춤':'↺ 이 장면 보기'}</button>
+<div class="g2 mt"><button data-ed="see">${mk.ed.see?'❚❚ 멈춤':'↺ 이 장면 보기'}</button><button data-ed="split">✂ 여기서 나누기</button></div>
 <div class="g2 mt"><button class="mark sc wa${on('A')}" data-ew="A">${esc(tn(0))}</button><button class="mark sc wb${on('B')}" data-ew="B">${esc(tn(1))}</button></div>
 <div class="g2 mt"><button class="mark sm2 wf${on('F')}" data-ew="F">폴트</button><button class="mark sm2 wf${on('L')}" data-ew="L">렛</button><button class="mark sm2 wn${on('?')}" data-ew="?">애매</button><button class="mark sm2 wn${on('X')}" data-ew="X">점수 없음</button></div>
 ${tagHTML(r,'<div class="tgsep"></div>')}${r.win!=='X'?`<div class="mt">${fixHTML(r)}</div>`:''}`);
@@ -1254,6 +1265,7 @@ $('mEd').onclick=e=>{
  if(!mk||!mk.ed)return;const r=S.rallies.find(x=>x.id===mk.ed.id);if(!r)return;
  const d=e.target.closest('[data-ed]'),w=e.target.closest('[data-ew]'),t=e.target.closest('[data-tg]');
  if(d&&d.dataset.ed==='done'){edDone();return}
+ if(d&&d.dataset.ed==='split'){qv.pause();mk.ed.see=false;const n=splitRally(r,qv.currentTime);if(n){mk.ed.id=n.id;fxD=null;renderAll()}renderMark();return}
  if(d&&d.dataset.ed==='see'){if(mk.ed.see){mk.ed.see=false;qv.pause()}else{mk.ed.see=true;qv.playbackRate=1;mkSeek(r.s);qv.play().catch(()=>{})}renderMark();return}
  if(w){const v=w.dataset.ew;if(v==='?'){r.win=null;r.amb=true;r.review=true}else{r.win=v;r.amb=false}fixTag(r);if(r.win==='X'){delete r.fix;fxD=null}save();renderAll();renderMark();toast(`#${num(r)} 결과: ${resTxt(r)}`);return}
  if(t){if(applyTag(r,t.dataset.tg,t.dataset.v)){renderList();renderMark()}}

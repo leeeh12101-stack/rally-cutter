@@ -185,6 +185,13 @@ body.view #hlPlay,body.view #stPlay{grid-column:1/-1}
 .vban span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vban button{height:30px;font-size:12px;box-shadow:none;background:#fff;border:0;flex:none}
 #shYt{margin-top:2px}
+.mgSub{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mgHb{display:flex;gap:6px;flex:none;margin-left:auto}.mgHb button{height:30px;padding:0 10px;font-size:12px;white-space:nowrap}
+.mgr.ed{grid-template-columns:22px 64px minmax(0,1fr);align-items:center;padding:10px 8px}
+.mgr .ck{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ln);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+.mgr.sel .ck{background:var(--ac);box-shadow:none}.mgr.sel{background:var(--acb);border-radius:10px}
+.mgDel{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));margin-top:12px;background:#C0392B!important;color:#fff!important;font-weight:600;z-index:2}
+.mgDel:disabled{background:var(--ln)!important;color:var(--mu)!important}
 .mgr{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--ln);cursor:pointer}
 #mgList>.mgr:first-child{border-top:0}
 .mth{width:64px;height:48px;border-radius:8px;object-fit:cover;background:var(--acb);display:block}
@@ -235,9 +242,10 @@ body.view #hlPlay,body.view #stPlay{grid-column:1/-1}
 </section>
 <section class="scr" id="s1">
  <div class="card" id="mgCard" hidden>
-  <div class="hrow"><b style="font-size:15px">내 경기</b><span class="mu sm">새로고침해도 여기서 다시 열어요</span></div>
+  <div class="hrow"><b style="font-size:15px">내 경기</b><span class="mu sm mgSub">새로고침해도 여기서 다시 열어요</span><span class="mgHb" id="mgHb"></span></div>
   <div id="mgList" class="mt"></div>
   <button class="fold wide" id="mgMore" hidden></button>
+  <button class="wide mgDel" id="mgDel" hidden></button>
  </div>
  <div class="card">
   <div class="vrow"><img class="th" id="fth" alt=""><div class="grow"><div id="fname">영상을 선택해 주세요</div><div class="sub sm" id="fmeta">휴대폰에 있는 경기 영상</div></div><button id="fpick">영상 선택</button><input type="file" id="finput" accept="video/*" hidden></div>
@@ -2442,17 +2450,19 @@ function myMatches(){
   out.push({key,name:parts[0],size:+parts[1]||0,t:inf.t||+parts[2]||0,f:inf.f||null,mod:+parts[2]||0,inf,R,vs,m,yt:m.yt||null,sum:vs?matchSum(R,vs,m.rcv):null,cnt:R.filter(r=>r&&!r.del).length})}
  return out.sort((a,b)=>b.t-a.t);
 }
-let mgAll=false,mgOpen=null;
+let mgAll=false,mgOpen=null,mgEdit=false,mgSel=new Set();
 const ST_CHIP={done:['ok','완성'],miss:['wt','미완성'],run:['x','표시 중']};
 function renderMG(){
  const c=$('mgCard');if(VIEW_RAW){c.hidden=true;return}
  const M=myMatches(),G=gotList(),N=M.length+G.length;c.hidden=!N;if(!N)return;
- const lim=mgAll?999:4;let shown=0,h='';
+ const lim=mgAll||mgEdit?999:4;let shown=0,h='';
+ $('mgHb').innerHTML=mgEdit?`<button id="mgAllB">${mgSel.size===N?'선택 해제':'전체 선택'}</button><button class="primary" id="mgDone">완료</button>`:'<button id="mgEdB">정리</button>';
+ $('mgCard').querySelector('.mgSub').hidden=mgEdit;
  const chip=u=>{if(!u)return'';const[k,t]=ST_CHIP[u.st];return`<span class="mst ${k}">${t}${u.st==='miss'?' · '+u.miss:''}</span>`};
  const kv=(k,v)=>`<div class="kv"><span>${k}</span><span>${v}</span></div>`;
- const row=(id,th,nm,u,extra,time,bt,det)=>`<div class="mgr${mgOpen===id?' on':''}" data-row="${esc(id)}"><img class="mth" alt="" ${th?`src="${th}"`:''}><div class="mi">
+ const row=(id,th,nm,u,extra,time,bt,det)=>{if(mgEdit){bt='';det=''}const on=mgSel.has(id);return`<div class="mgr${!mgEdit&&mgOpen===id?' on':''}${mgEdit?' ed':''}${on?' sel':''}" data-row="${esc(id)}">${mgEdit?`<span class="ck">${on?'✓':''}</span>`:''}<img class="mth" alt="" ${th?`src="${th}"`:''}><div class="mi">
 <div class="l1">${nm}</div><div class="l2">${u?`<b>${esc(u.score)}</b><span class="ty">${esc(u.type)}${extra||''}</span>${chip(u)}`:`<span class="ty">${extra||'이름·스코어 정보 없음 · 열면 생겨요'}</span>`}</div>
-<div class="l3"><span class="tm">${time}</span><span class="bt">${bt}</span></div></div>${mgOpen===id?`<div class="mdet">${det}</div>`:''}</div>`;
+<div class="l3"><span class="tm">${time}</span><span class="bt">${bt}</span></div></div>${!mgEdit&&mgOpen===id?`<div class="mdet">${det}</div>`:''}</div>`};
  for(const m of M){if(shown>=lim)break;shown++;const u=m.sum,cur=S.key===m.key,id='m:'+m.key;
   const nm=esc(u?u.a+' vs '+u.b:m.name);
   const det=kv('처음 연 시각',m.f?dt(m.f):(m.mod?dt(m.mod)+' (영상 파일 시각)':'—'))+kv('마지막 편집',m.t?dt(m.t):'—')+kv('영상',(m.inf.d?Math.round(m.inf.d/60)+'분 · ':'')+`랠리 ${m.cnt}개`)+kv('파일',esc(m.name))+
@@ -2463,8 +2473,18 @@ function renderMG(){
    const det=kv('받은 시각',dt(g.t))+kv('영상',esc(g.n||'경기'))+`<div class="g2 mt"><span></span><button class="danger" data-gdel="${ix}">목록에서 삭제</button></div>`;
    h+=row(id,g.yt?`https://i.ytimg.com/vi/${g.yt}/default.jpg`:'',esc(g.a?mTitle(g.dt,g.a,g.b):g.n),u,u?' · 보기 전용':'보기 전용','받음 '+dt(g.t),`<button class="primary" data-got="${ix}">열기</button>`,det)})}
  $('mgList').innerHTML=h;
- const mb=$('mgMore');mb.hidden=N<=4;mb.textContent=mgAll?'▴ 접기':`▾ 모두 보기 (${N}개)`;
+ const mb=$('mgMore');mb.hidden=N<=4||mgEdit;
+ const db=$('mgDel');db.hidden=!mgEdit;db.disabled=!mgSel.size;db.textContent=mgSel.size?`선택한 ${mgSel.size}개 삭제`:'지울 경기를 골라 주세요';mb.textContent=mgAll?'▴ 접기':`▾ 모두 보기 (${N}개)`;
 }
+$('mgHb').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='mgEdB'){mgEdit=true;mgSel.clear();mgOpen=null;renderMG();requestAnimationFrame(()=>$('mgCard').scrollIntoView({behavior:'smooth',block:'start'}));return}
+ if(b.id==='mgDone'){mgEdit=false;mgSel.clear();renderMG();return}
+ if(b.id==='mgAllB'){const ids=[...document.querySelectorAll('#mgList [data-row]')].map(x=>x.dataset.row);if(mgSel.size===ids.length)mgSel.clear();else ids.forEach(i=>mgSel.add(i));renderMG()}};
+$('mgDel').onclick=()=>{if(!mgSel.size)return;const n=mgSel.size;
+ if(!confirm(`경기 ${n}개를 지울까요? 폰에 있는 영상 파일은 그대로 남아요. 지운 뒤에는 되돌릴 수 없어요.`))return;
+ const gi=new Set();for(const id of mgSel){if(id.startsWith('m:'))delMatch(id.slice(2));else if(id.startsWith('g:'))gi.add(+id.slice(2))}
+ if(gi.size){const G=gotList().filter((_,i)=>!gi.has(i));localStorage.setItem(LS+'got',JSON.stringify(G))}
+ mgSel.clear();mgEdit=false;renderMG();toast(`경기 ${n}개를 지웠어요`)};
 $('mgMore').onclick=()=>{mgAll=!mgAll;renderMG();if(mgAll)requestAnimationFrame(()=>$('mgCard').scrollIntoView({behavior:'smooth',block:'nearest'}))};
 const goView=(raw,me)=>{location.hash='v='+raw+(me?'&me':'');location.reload()};
 function delMatch(key){
@@ -2490,6 +2510,7 @@ $('mgList').onclick=async e=>{
    S.dur=inf.d||Math.max(0,...R.map(r=>r.e))+1;S.vw=inf.w||16;S.vh=inf.h||9;
    const d=enc2(shareData(m.yt));Object.assign(S,keep);goView(await pack(d),true)}catch(_){Object.assign(S,keep);toast('이 브라우저에서는 열 수 없어요')}
   return}
+ if(mgEdit){const r=B('[data-row]');if(!r)return;const id=r.dataset.row;if(mgSel.has(id))mgSel.delete(id);else mgSel.add(id);renderMG();return}
  if(B('button'))return;
  const r=B('[data-row]');if(!r)return;const id=r.dataset.row;mgOpen=mgOpen===id?null:id;renderMG();
  if(mgOpen)requestAnimationFrame(()=>{const el=document.querySelector(`[data-row="${CSS.escape(id)}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'})});

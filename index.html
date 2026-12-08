@@ -113,6 +113,14 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .mbr{display:grid;grid-template-columns:minmax(0,1fr) 28px 40px;gap:6px;align-items:center;font-size:15px;height:28px}
 .mbr .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mbr b{text-align:center;font-weight:600}.mbr b.pt{color:var(--wt)}
 #mGuard .g2 button{height:40px}
+.tgr{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--sub)}
+.tgr>div{display:grid;gap:4px}.tgr .chip{width:100%;padding:0 2px;color:var(--tx)}.tgr .chip.on{color:var(--act)}.tgr .chip.x{color:var(--mu)}
+.tgh{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub)}.tgh span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tgsep{border-top:1px solid var(--ln);margin:8px 0 2px}
+.g3n{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:6px}
+#mNav button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.fastov{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.6);color:#fff;font-size:18px;font-weight:600;padding:6px 14px;border-radius:8px;pointer-events:none;z-index:2}
+.chk{font-size:13px;line-height:1.9}.chk b{color:var(--ot);font-weight:600;margin-right:6px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;font-size:13px;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;z-index:9}
 #toast.on{opacity:.95}
 </style>
@@ -123,6 +131,14 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 <section class="scr" id="s1">
  <div class="card">
   <div class="vrow"><img class="th" id="fth" alt=""><div class="grow"><div id="fname">영상을 선택해 주세요</div><div class="sub sm" id="fmeta">휴대폰에 있는 경기 영상</div></div><button id="fpick">영상 선택</button><input type="file" id="finput" accept="video/*" hidden></div>
+  <div id="viWrap" hidden><button class="fold wide" id="viBtn" style="text-align:left"></button>
+  <div id="vi" hidden>
+   <div class="frow"><span>장소</span><div class="g3" id="place"><button class="chip" data-p="in">실내</button><button class="chip" data-p="out">실외</button><span></span></div></div>
+   <div class="frow"><span>바닥</span><div class="g3" data-vi="surf"><button class="chip" data-v="hard">하드</button><button class="chip" data-v="clay">클레이</button><button class="chip" data-v="turf">인조잔디</button></div></div>
+   <div class="frow"><span>카메라</span><div class="g3" data-vi="cam"><button class="chip" data-v="back">뒤</button><button class="chip" data-v="side">옆</button><button class="chip" data-v="corner">코너</button></div></div>
+   <div class="frow"><span>옆 코트</span><div class="g3" data-vi="nb"><button class="chip" data-v="y">소리 있음</button><button class="chip" data-v="n">없음</button><span></span></div></div>
+   <div class="mu sm">영상마다 한 번만 넣으면 돼요. 자동 분석과 개선 참여에 써요.</div>
+  </div></div>
   <div class="sep"></div>
   <div class="frow"><span>점수 방식</span><div><button class="pill" id="scoring"></button></div></div>
   <div class="frow"><span>형식</span><div class="g2" id="fmtSel"><button class="chip" data-f="s">단식</button><button class="chip" data-f="d">복식</button></div></div>
@@ -133,6 +149,8 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div class="frow" id="rowSv2"><span>둘째 게임 서버</span><div class="g2" id="sv2Sel"></div></div>
   <div class="frow"><span></span><div class="mu sm" id="svOrd"></div></div>
   <div class="frow"><span>최종 스코어</span><div class="fs"><input id="fA" inputmode="numeric" maxlength="1"><span>:</span><input id="fB" inputmode="numeric" maxlength="1"><span class="mu sm">선택</span></div></div>
+  <div class="frow"><span>자세히 기록</span><div class="g2" id="detSel"><button class="chip" data-v="0">끔</button><button class="chip" data-v="1">켬</button></div></div>
+  <div class="frow"><span></span><div class="mu sm">켜면 결과 뒤에 샷 종류·네트 대시도 고를 수 있어요.</div></div>
   <div class="srow"><span>시작 여유</span><input type="range" id="pre" min="0" max="6" step="1"><span id="preV"></span></div>
   <div class="srow"><span>종료 여유</span><input type="range" id="post" min="0" max="6" step="1"><span id="postV"></span></div>
   <button class="primary wide mt" id="mkStart">직접 표시로 시작 (추천)</button>
@@ -143,7 +161,6 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div id="adv" hidden>
    <div class="frow"><span>분석 방식</span><div class="g2" id="amSel"><button class="chip" data-v="model">소리 모델</button><button class="chip" data-v="rule">타구음 규칙</button></div></div>
    <div class="mu sm" id="amH"></div>
-   <div class="frow"><span>촬영 장소</span><div class="g2" id="place"><button class="chip" data-p="in">실내</button><button class="chip" data-p="out">실외</button></div></div>
    <div class="mu sm" id="placeH"></div>
    <div id="ruleOpts">
    <div class="srow"><span>약한 타구 인정</span><input type="range" id="sens" min="1" max="5" step="1"><span id="sensV"></span></div>
@@ -200,13 +217,15 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div class="g2 mt"><button id="bkSave">백업 파일 저장</button><button id="bkLoad">백업 불러오기</button></div>
   <input type="file" id="bkIn" accept=".json,application/json" hidden>
   <div class="mu sm mt">결과는 이 폰 브라우저에 자동 저장되지만, 브라우저 데이터를 지우면 사라져요. 중요한 경기는 파일로 저장해 두세요.</div>
-  <div id="bkLearnBox" hidden>
-   <div class="sep"></div>
-   <button class="wide" id="bkLearn">개선에 참여하기</button>
-   <div class="mu sm mt">영상 대신 소리(약 10MB)와 랠리 표시만 담은 파일을 만들어요. 카톡이나 메일로 개발자에게 보내 주시면 자동 찾기를 개선하는 데 써요.</div>
-   <div id="bkProg" class="mt" hidden><div class="sub sm" id="bkProgT"></div><div class="bar"><i id="bkProgB"></i></div></div>
-   <div id="bkOut"></div>
-  </div>
+ </div>
+ <div class="card" id="bkLearnBox" hidden>
+  <b>개선에 참여하기</b>
+  <div class="sub sm" style="margin:2px 0 8px">표시한 랠리로 자동 분석을 더 똑똑하게 만들어요. 만든 파일을 카톡이나 메일로 개발자에게 보내 주세요.</div>
+  <div class="chk"><div><b>✓</b>소리 (스테레오)</div><div><b>✓</b>포인트 정보 전부 (서버·결과·태그·즐겨찾기)</div><div><b>✓</b>영상 정보 (장소·바닥·카메라)</div><div><b>✓</b>선수 이름 → P1~P4로 바꿈</div></div>
+  <div class="lrow mt" id="lvRow"><div class="grow"><div>저화질 영상 포함</div><div class="sub sm" id="lvN"></div></div><label class="sw"><input type="checkbox" id="lvSw"><i></i></label></div>
+  <button class="primary wide mt" id="bkLearn">참여 파일 만들기</button>
+  <div id="bkProg" class="mt" hidden><div class="sub sm" id="bkProgT"></div><div class="bar"><i id="bkProgB"></i></div></div>
+  <div id="bkOut"></div>
  </div>
 </section>
 
@@ -241,7 +260,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
   <div class="g2"><div><div class="qlab">시작</div><div class="g2"><button data-adj="s" data-d="-1">-1초</button><button data-adj="s" data-d="1">+1초</button></div></div>
    <div><div class="qlab">끝</div><div class="g2"><button data-adj="e" data-d="-1">-1초</button><button data-adj="e" data-d="1">+1초</button></div></div></div>
   <div class="g2 mt"><button class="big wa" data-q="A" id="qA"></button><button class="big wb" data-q="B" id="qB"></button></div>
-  <div class="g3 mt"><button data-q="F">폴트·렛</button><button data-q="X">점수 없음</button><button data-q="D" class="sub">랠리 아님</button></div>
+  <div class="g4 mt"><button data-q="F">폴트</button><button data-q="L">렛</button><button data-q="X">점수 없음</button><button data-q="D" class="sub">랠리 아님</button></div>
   <div class="hrow mt"><button class="fold" id="qPrev">‹ 이전 후보</button><span class="mu sm" style="align-self:center">누르면 바로 다음 후보로 넘어가요</span></div>
  </div>
 </section>
@@ -249,14 +268,16 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 <section class="scr" id="sm">
  <div class="card">
   <div class="qhd"><button id="mExit" aria-label="닫기">✕</button><div>직접 표시</div><button id="mRate"></button></div>
-  <div class="vwrap" id="mw"></div>
+  <div class="vwrap" id="mw"><div class="fastov" id="mFast" hidden></div></div>
   <div class="tl" id="mTl"></div>
   <div class="mbd" id="mBoard"></div>
   <div class="mu sm mt" id="mInfo"></div>
   <div id="mGuard" class="mt" hidden><div class="wbox" style="cursor:default" id="mGdT"></div><div class="g2"><button id="mGdY"></button><button id="mGdN">그대로 두기</button></div></div>
+  <div class="card mt" id="mRecv" hidden style="margin-bottom:0"></div>
   <button class="mark wide mt" id="mBtn"></button>
-  <div class="g2 mt" id="mWin" hidden><button class="mark sc wa" data-w="A" id="mSA"></button><button class="mark sc wb" data-w="B" id="mSB"></button><button class="mark sm2 wf" data-w="F">폴트·렛</button><button class="mark sm2 wn" data-w="X">점수 없음</button></div>
-  <div class="g2 mt"><button id="mBack">5초 뒤로</button><button id="mUndo">마지막 표시 취소</button></div>
+  <div class="g2 mt" id="mWin" hidden><button class="mark sc wa" data-w="A" id="mSA"></button><button class="mark sc wb" data-w="B" id="mSB"></button><button class="mark sm2 wf" data-w="F">폴트</button><button class="mark sm2 wf" data-w="L">렛</button><button class="mark sm2 wn" data-w="?">애매 (나중에 확인)</button><button class="mark sm2 wn" data-w="X">점수 없음</button></div>
+  <div class="card mt" id="mTag" hidden style="margin-bottom:0"></div>
+  <div class="g3n mt" id="mNav"><button id="mBack" data-d="-1">◀◀ 5초</button><button id="mUndo">마지막 표시 취소</button><button id="mFwd" data-d="1">5초 ▶▶</button></div>
   <div class="mu sm mt" id="mHelp"></div>
  </div>
 </section>
@@ -270,11 +291,11 @@ const LS='rallyCutter.';
 /* 개발자 모드: 주소 끝에 ?dev=1 (켜기) / ?dev=0 (끄기), 한 번 열면 기억 */
 const DEV=(()=>{try{const q=new URLSearchParams(location.search);if(q.has('dev')){if(q.get('dev')==='0')localStorage.removeItem(LS+'dev');else localStorage.setItem(LS+'dev','1');history.replaceState(null,'',location.pathname)}return localStorage.getItem(LS+'dev')==='1'}catch(e){return false}})();
 const CORE='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/';
-const DEF={ver:2,amode:'model',place:'in',qrate:2,mrate:2,snap:0,sens:3,minHits:2,pre:1,post:1,gap:3,voice:2,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:'',fmt:'d',pA1:'우리1',pA2:'우리2',pB1:'상대1',pB2:'상대2',sv1:'A1',sv2:'B1'};
+const DEF={ver:2,amode:'model',place:'in',qrate:2,mrate:2,snap:0,sens:3,minHits:2,pre:1,post:1,gap:3,voice:2,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:'',fmt:'d',pA1:'우리1',pA2:'우리2',pB1:'상대1',pB2:'상대2',sv1:'A1',sv2:'B1',detail:0};
 const DEFX={target:'sel',order:'time',board:true,q:1080};
 const ld=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem(LS+k)||'{}'))}catch(e){return Object.assign({},d)}};
 const st=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
-const S={file:null,url:null,dur:0,vw:16,vh:9,key:null,set:ld('set',DEF),exp:ld('exp',DEFX),rallies:[],cands:null,filter:'all',open:null,edit:0,showDel:false,busy:false,sc:null,win:null};
+const S={file:null,url:null,dur:0,vw:16,vh:9,key:null,set:ld('set',DEF),exp:ld('exp',DEFX),rallies:[],meta:{vi:{},rcv:[]},cands:null,filter:'all',open:null,edit:0,showDel:false,busy:false,sc:null,win:null};
 const once=(el,ev,ms)=>new Promise(res=>{let t;const f=()=>{clearTimeout(t);res(true)};el.addEventListener(ev,f,{once:true});if(ms)t=setTimeout(()=>{el.removeEventListener(ev,f);res(false)},ms)});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -296,6 +317,13 @@ function svOrder(){const a=/^[AB][12]$/.test(S.set.sv1)?S.set.sv1:'A1';if(!dbl()
 const svName=k=>k.length>1?pn(k):(k==='A'?S.set.tA:S.set.tB);
 /* 게임마다 순서대로, 타이브레이크는 첫 포인트 뒤 2포인트마다. 타이브레이크 다음 세트는 그때 먼저 리시브한 쪽부터 */
 function srvOf(s){const o=svOrder(),n=(s.gi||0)+(s.tb?Math.floor((s.p[0]+s.p[1]+1)/2):0);return o[n%o.length]}
+/* 리시버: 포인트 합이 짝수면 듀스 쪽(타이브레이크도 같음). 노애드 결정 포인트는 리시브 쪽이 골라서 알 수 없음 */
+function rcvOf(s,sv){
+ const R=otherT((sv||srvOf(s))[0]);if(!dbl())return R;
+ const d=(S.meta.rcv[s.sets.length]||{})[R];if(!d)return null;
+ if(!s.tb&&S.set.scoring==='noad'&&s.p[0]>=3&&s.p[1]>=3)return null;
+ return(s.p[0]+s.p[1])%2===0?d:mate(d);
+}
 function teamHTML(i,sv){
  const T=i?'B':'A';
  if(!dbl()){const nm=esc(tn(i));return sv===T?`<span class="sv">● ${nm}</span>`:nm}
@@ -305,6 +333,9 @@ const num=r=>live().indexOf(r)+1;
 const baseName=()=>(S.file?S.file.name.replace(/\.[^.]+$/,''):'경기').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'경기';
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
 function save(){if(S.key)st('r:'+S.key,S.rallies.map(({th,...r})=>r))}
+/* 영상별 정보: vi 장소·바닥·카메라·옆 코트, rcv 세트별 팀마다 듀스 쪽 리시버 */
+function saveMeta(){if(S.key)st('m:'+S.key,S.meta)}
+const loadMeta=k=>{try{const m=JSON.parse(localStorage.getItem(LS+'m:'+k)||'{}');return{vi:m.vi||{},rcv:Array.isArray(m.rcv)?m.rcv:[]}}catch(e){return{vi:{},rcv:[]}}};
 /* 분석한 소리 데이터는 IndexedDB에 저장 (다시 계산할 때 재분석 없이 바로) */
 const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('rallyCutter',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
  const tx=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('c',mode),q=fn(t.objectStore('c'));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error)})};
@@ -334,7 +365,21 @@ amUI();
 $('amSel').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.set.amode=b.dataset.v;st('set',S.set);amUI();S.cmpSig=null;renderCmpCard();if(S.cands&&!S.cands.wf&&b.dataset.v==='model')toast('이 영상은 다시 분석해야 소리 모델을 쓸 수 있어요');else if(S.cands)toast('"바꾼 설정으로 다시 계산"을 누르면 적용돼요')};
 $('snapSel').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.set.snap=+b.dataset.v;st('set',S.set);snapUI()};
 $('mkStart').onclick=()=>{if(!S.file)return toast('먼저 영상을 선택해 주세요');if(S.busy)return toast('작업 중이에요');startMark()};
-$('place').onclick=e=>{const b=e.target.closest('[data-p]');if(!b||b.dataset.p===S.set.place)return;S.set.place=b.dataset.p;st('set',S.set);placeUI();if(S.cands)toast('"바꾼 설정으로 다시 계산"을 누르면 적용돼요')};
+$('place').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const ch=b.dataset.p!==S.set.place;S.set.place=b.dataset.p;st('set',S.set);S.meta.vi.place=b.dataset.p;saveMeta();placeUI();viUI();if(ch&&S.cands)toast('"바꾼 설정으로 다시 계산"을 누르면 적용돼요')};
+/* 영상 정보 (영상마다 한 번): 장소는 자동 분석 설정과 같은 값 */
+const VIL={place:{in:'실내',out:'실외'},surf:{hard:'하드',clay:'클레이',turf:'인조잔디'},cam:{back:'뒤',side:'옆',corner:'코너'},nb:{y:'옆 코트 소리 있음',n:'옆 코트 소리 없음'}};
+function viUI(){
+ const vi=S.meta.vi;$('viWrap').hidden=!S.file;
+ document.querySelectorAll('#place [data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===vi.place));
+ document.querySelectorAll('[data-vi]').forEach(g=>g.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===vi[g.dataset.vi])));
+ const parts=Object.keys(VIL).map(k=>VIL[k][vi[k]]).filter(Boolean);
+ $('viBtn').textContent=($('vi').hidden?'▾':'▴')+' 영상 정보 · '+(parts.length?parts.join(' · '):'아직 안 넣었어요');
+}
+$('viBtn').onclick=()=>{const a=$('vi');a.hidden=!a.hidden;viUI();if(!a.hidden)requestAnimationFrame(()=>a.scrollIntoView({behavior:'smooth',block:'nearest'}))};
+document.querySelectorAll('[data-vi]').forEach(g=>g.onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const k=g.dataset.vi;S.meta.vi[k]=S.meta.vi[k]===b.dataset.v?undefined:b.dataset.v;S.meta.vi=JSON.parse(JSON.stringify(S.meta.vi));saveMeta();viUI()});
+function detUI(){document.querySelectorAll('#detSel [data-v]').forEach(b=>b.classList.toggle('on',+b.dataset.v===(+S.set.detail||0)))}
+detUI();
+$('detSel').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S.set.detail=+b.dataset.v;st('set',S.set);detUI();renderList()};
 $('scoring').onclick=()=>{S.set.scoring=S.set.scoring==='noad'?'deuce':'noad';scoringLabel();st('set',S.set);renderAll();toast(S.set.scoring==='noad'?'노애드: 40-40에서 다음 포인트로 게임이 끝나요':'듀스: 2포인트 앞서야 게임이 끝나요')};
 const NAMEK=['tA','tB','pA1','pA2','pB1','pB2'];
 for(const k of['tA','tB','fA','fB','pA1','pA2','pB1','pB2']){const el=$(k);el.value=S.set[k];el.onchange=()=>{let v=el.value.trim();if(k[0]==='f')v=v.replace(/\D/g,'');if(NAMEK.includes(k)&&!v)v=DEF[k];el.value=v;S.set[k]=v;st('set',S.set);fmtUI();renderAll()}}
@@ -370,6 +415,7 @@ async function setFile(f){
  $('ev').src=S.url;
  const saved=localStorage.getItem(LS+'r:'+S.key);
  S.rallies=saved?JSON.parse(saved):[];
+ S.meta=loadMeta(S.key);if(S.meta.vi.place){S.set.place=S.meta.vi.place;st('set',S.set);placeUI()}$('vi').hidden=true;viUI();
  S.cands=await idb.get('c2:'+S.key)||await idb.get('c:'+S.key);S.cmpSig=null;
  $('recalc').hidden=!S.cands;
  renderAll();if(DEV)lrnUI();
@@ -624,12 +670,12 @@ function point(s,w){
  if(s.g[0]===6&&s.g[1]===6)s.tb=true;
  return'game';
 }
-const snap=s=>({g:[...s.g],p:[...s.p],tb:s.tb,sets:s.sets.map(x=>[...x]),gi:s.gi,sv:srvOf(s)});
+const snap=s=>{const sv=srvOf(s);return{g:[...s.g],p:[...s.p],tb:s.tb,sets:s.sets.map(x=>[...x]),gi:s.gi,sv,rc:rcvOf(s,sv)}};
 function scoreRun(){
  const res={},s={g:[0,0],p:[0,0],tb:false,sets:[],gi:0};let stop=false,n=0;
  for(const r of live()){
   if(r.win==='X'){res[r.id]={x:1};continue}
-  if(r.win==='F'){res[r.id]={fl:1,before:stop?null:snap(s)};continue}
+  if(r.win==='F'||r.win==='L'){res[r.id]={fl:1,lt:r.win==='L',before:stop?null:snap(s)};continue}
   n++;
   if(stop||!r.win){res[r.id]={wait:stop,before:stop?null:snap(s)};stop=true;continue}
   const before=snap(s),w=r.win==='A'?0:1,ended=point(s,w);
@@ -644,8 +690,9 @@ function pl(s){
  return[P[Math.min(a,3)],P[Math.min(b,3)]];
 }
 const pts=s=>pl(s).join('-');
+const isFL=r=>r.win==='F'||r.win==='L';
 function scoreText(sr){
- if(!sr)return'';if(sr.x)return'포인트 아님 (제외)';if(sr.fl)return sr.before?`폴트·렛 · ${pts(sr.before)} 그대로`:'폴트·렛';if(sr.wait)return'이전 포인트 입력 후 계산';
+ if(!sr)return'';if(sr.x)return'포인트 아님 (제외)';if(sr.fl){const k=sr.lt?'렛':'폴트';return sr.before?`${k} · ${pts(sr.before)} 그대로`:k}if(sr.wait)return'이전 포인트 입력 후 계산';
  const b=sr.before,g=`게임 ${b.g[0]}-${b.g[1]}${b.tb?' · 타이브레이크':''}${b.sv?' · 서브 '+svName(b.sv):''} · `;
  if(!sr.after)return g+pts(b);
  if(sr.ended)return g+pts(b)+` → ${tn(sr.w)} ${sr.ended==='set'?'세트':'게임'}`;
@@ -655,7 +702,7 @@ function reviews(sc){
  const W=[],L=live();
  for(let i=0;i<L.length-1;i++){
   const r=L[i],nx=L[i+1],raw=(nx.f??nx.s)-(r.l??r.e),gp=nx.s-r.e;
-  if(raw<8&&nx.win!=='X'&&r.win!=='X'&&r.win!=='F')W.push({id:nx.id,msg:`#${i+1}과 #${i+2} 사이가 ${Math.max(0,Math.round(raw))}초뿐이에요. 한 랠리가 둘로 나뉘었을 수 있어요.`});
+  if(raw<8&&nx.win!=='X'&&r.win!=='X'&&!isFL(r))W.push({id:nx.id,msg:`#${i+1}과 #${i+2} 사이가 ${Math.max(0,Math.round(raw))}초뿐이에요. 한 랠리가 둘로 나뉘었을 수 있어요.`});
   const sr=sc.res[r.id];
   if(gp>=60&&sr&&sr.after&&!sr.ended)W.push({id:r.id,msg:`#${i+1} 뒤에 ${Math.round(gp)}초 공백이 있는데 게임 중간이에요. 랠리가 빠졌거나 점수 입력이 틀렸을 수 있어요.`});
  }
@@ -669,7 +716,7 @@ pv.ontimeupdate=()=>{if(pvSeg&&pv.currentTime>=pvSeg.e)pv.pause()};
 pv.onclick=()=>{if(pv.paused){if(pvSeg&&(pv.currentTime>=pvSeg.e||pv.currentTime<pvSeg.s))pv.currentTime=pvSeg.s;pv.play()}else pv.pause()};
 function pausePv(){pv.pause()}
 
-function renderAll(){S.sc=scoreRun();renderQc();$('bkCard').hidden=!S.file;$('bkLearnBox').hidden=!S.file||truthOf().filter(t=>!t.fault).length<3;renderCmpCard();renderStats();renderTimeline();renderFilters();renderWarns();renderList();renderExport();if(S.step===3)renderEditor()}
+function renderAll(){S.sc=scoreRun();renderQc();$('bkCard').hidden=!S.file;$('bkLearnBox').hidden=!S.file||truthOf().filter(t=>!t.fault).length<3;lvUI();renderCmpCard();renderStats();renderTimeline();renderFilters();renderWarns();renderList();renderExport();if(S.step===3)renderEditor()}
 function renderStats(){
  const L=live(),sc=S.sc;$('mCount').textContent=L.length+'개';
  const s=sc.s;$('mScore').textContent=`${s.g[0]} : ${s.g[1]}`;
@@ -677,7 +724,7 @@ function renderStats(){
 }
 function renderTimeline(){
  const tl=$('tl');if(!S.dur){tl.innerHTML='';return}
- tl.innerHTML=live().map(r=>`<i data-id="${r.id}" class="${(r.review&&!r.win)||r.win==='F'?'w':''}" style="left:${(r.s/S.dur*100).toFixed(2)}%;width:${((r.e-r.s)/S.dur*100).toFixed(2)}%"></i>`).join('');
+ tl.innerHTML=live().map(r=>`<i data-id="${r.id}" class="${(r.review&&!r.win)||isFL(r)?'w':''}" style="left:${(r.s/S.dur*100).toFixed(2)}%;width:${((r.e-r.s)/S.dur*100).toFixed(2)}%"></i>`).join('');
 }
 $('tl').onclick=e=>{const i=e.target.closest('i');if(i){S.filter='all';openCard(i.dataset.id)}};
 function filtered(){
@@ -718,7 +765,8 @@ function winUI(r){
  if(r.win==='A')return`<span class="chip ok">${esc(tn(0))}</span>`;
  if(r.win==='B')return`<span class="chip bad">${esc(tn(1))}</span>`;
  if(r.win==='X')return`<span class="chip x">제외</span>`;
- if(r.win==='F')return`<span class="chip ft">폴트·렛</span>`;
+ if(isFL(r))return`<span class="chip ft">${r.win==='L'?'렛':'폴트'}</span>`;
+ if(r.amb)return`<span class="chip wt">애매</span>`;
  return`<span class="chip wt">입력 전</span>`;
 }
 function renderList(){
@@ -731,13 +779,14 @@ function renderList(){
   const open=S.open===r.id;
   return`<div class="rc ${r.sel?'':'dim'}" id="rc-${r.id}" data-id="${r.id}">
 <div class="rh" data-a="open"><img class="th" data-th="${r.id}" alt="" ${r.th?`src="${r.th}"`:''}>
-<div class="grow"><div class="rt">#${n} · ${Math.round(r.e-r.s)}초 <span class="sub sm">${r.hits?r.hits+'타':r.man?'직접 표시':'직접 추가'}</span>${r.fav?' ★':''}${r.review&&!r.win?'<span class="tag">확인</span>':''}</div>
+<div class="grow"><div class="rt">#${n} · ${Math.round(r.e-r.s)}초 <span class="sub sm">${tagSum(r)||(r.hits?r.hits+'타':r.man?'직접 표시':'직접 추가')}</span>${r.fav?' ★':''}${r.review&&!r.win?'<span class="tag">확인</span>':''}</div>
 <div class="sub sm">${esc(scoreText(sc.res[r.id]))}</div></div>${winUI(r)}</div>
 ${open?`<div class="rx"><div class="vwrap" style="aspect-ratio:${S.vw}/${S.vh}" id="pvw"><canvas id="pvb"></canvas></div>
 ${r.win!=='X'?`<p class="q">이 포인트는 누가 땄나요?</p>
 <div class="g2"><button class="big wa ${r.win==='A'?'sel':''}" data-a="win" data-v="A">${esc(tn(0))}</button><button class="big wb ${r.win==='B'?'sel':''}" data-a="win" data-v="B">${esc(tn(1))}</button></div>
 <div class="mu sm mt">누르면 다음 랠리가 자동으로 열리고 재생돼요</div>`:''}
-<div class="g2 mt"><button data-a="fl">${r.win==='F'?'폴트·렛 해제':'폴트·렛'}</button><button data-a="x">${r.win==='X'?'포인트로 되돌리기':'포인트 아님'}</button></div>
+${tagHTML(r,'<p class="q">어떻게 끝났나요? (선택)</p>')}
+<div class="g3 mt"><button data-a="fl" data-v="F">${r.win==='F'?'폴트 해제':'폴트'}</button><button data-a="fl" data-v="L">${r.win==='L'?'렛 해제':'렛'}</button><button data-a="x">${r.win==='X'?'포인트로 되돌리기':'포인트 아님'}</button></div>
 <div class="g2 mt"><button data-a="fav">${r.fav?'★ 즐겨찾기 해제':'☆ 즐겨찾기'}</button><button data-a="sel">${r.sel?'✓ 내보내기 포함':'내보내기 제외됨'}</button></div>
 <button class="wide mt" data-a="edit">편집 →</button></div>`:''}</div>`}).join(''):'<div class="empty">해당하는 랠리가 없어요</div>';
  if(S.open){const w=$('pvw'),r=S.rallies.find(x=>x.id===S.open);if(w&&r){w.insertBefore(pv,w.firstChild);if(pv.src!==S.url)pv.src=S.url;pvSeg={s:r.s,e:r.e};
@@ -752,16 +801,17 @@ function openCard(id){
  if(r){pv.currentTime=r.s;pv.play().catch(()=>{})}
 }
 $('list').onclick=e=>{
+ const tg=e.target.closest('[data-tg]');if(tg){const c=tg.closest('.rc'),r=c&&S.rallies.find(x=>x.id===c.dataset.id);if(r&&applyTag(r,tg.dataset.tg,tg.dataset.v))renderList();return}
  const b=e.target.closest('[data-a]');if(!b)return;
  const card=b.closest('.rc');if(!card)return;const id=card.dataset.id,r=S.rallies.find(x=>x.id===id),a=b.dataset.a;
  if(a==='open'){if(S.open===id){S.open=null;pv.pause();renderList()}else openCard(id);return}
  if(a==='win'){
-  const wasOpen=S.open===id,v=b.dataset.v;r.win=r.win===v?null:v;if(r.win)r.review=false;save();renderAll();
+  const wasOpen=S.open===id,v=b.dataset.v;r.win=r.win===v?null:v;if(r.win){r.review=false;r.amb=false}fixTag(r);save();renderAll();
   if(wasOpen&&r.win){const L=filtered().map(o=>o.r),i=L.indexOf(r),nx=L.slice(i+1).find(x=>!x.win);if(nx)openCard(nx.id);else{S.open=null;pv.pause();renderList()}}
   return;
  }
- if(a==='x'){r.win=r.win==='X'?null:'X';save();renderAll();return}
- if(a==='fl'){r.win=r.win==='F'?null:'F';save();renderAll();return}
+ if(a==='x'){r.win=r.win==='X'?null:'X';if(r.win)r.amb=r.review=false;fixTag(r);save();renderAll();return}
+ if(a==='fl'){const v=b.dataset.v;r.win=r.win===v?null:v;if(r.win)r.amb=r.review=false;fixTag(r);save();renderAll();return}
  if(a==='fav'){r.fav=!r.fav;save();renderAll();return}
  if(a==='sel'){r.sel=!r.sel;save();renderAll();return}
  if(a==='edit'){S.edit=live().indexOf(r);pv.pause();show(3)}
@@ -770,6 +820,34 @@ $('deleted').onclick=e=>{
  if(e.target.id==='delBtn'){S.showDel=!S.showDel;renderList();if(S.showDel)requestAnimationFrame(()=>{const d=$('delList');if(d)d.scrollIntoView({behavior:'smooth',block:'nearest'})});return}
  const b=e.target.closest('[data-restore]');if(b){const r=S.rallies.find(x=>x.id===b.dataset.restore);r.del=false;save();renderAll();toast('랠리를 복구했어요')}
 };
+
+/* ---------- 태그: 누가·어떻게 (+ 자세히 기록: 샷·네트 대시) ---------- */
+/* who: 선수 키(A1…B2, 단식 A·B) · how: W 위너 E 에러 A 에이스 D 더블폴트 · shot: FH BH V SM LB · net: 네트 대시 */
+const HOW=[['W','위너'],['E','에러'],['A','에이스'],['D','더블폴트']],SHOT=[['FH','포핸드'],['BH','백핸드'],['V','발리'],['SM','스매시'],['LB','로브']];
+const whoKeys=()=>dbl()?['A1','A2','B1','B2']:['A','B'];
+const svAt=r=>{const b=S.sc&&S.sc.res[r.id];return b&&b.before?b.before.sv:null};
+/* 에이스는 서버 쪽 득점, 더블폴트는 리시브 쪽 득점일 때만 (누가를 고르면 서버일 때만) */
+function howOK(r,k){if(k!=='A'&&k!=='D')return true;const sv=svAt(r);if(!sv||(r.who&&r.who!==sv))return false;return k==='A'?sv[0]===r.win:sv[0]!==r.win}
+function fixTag(r){if(r.win!=='A'&&r.win!=='B'){delete r.who;delete r.how;delete r.shot;delete r.net;return}if(r.how&&!howOK(r,r.how))delete r.how}
+function tagSum(r){if(r.win!=='A'&&r.win!=='B')return'';const h=HOW.find(x=>x[0]===r.how),sh=SHOT.find(x=>x[0]===r.shot);
+ return[r.who&&svName(r.who),sh&&sh[1],h&&h[1],r.net&&'네트 대시'].filter(Boolean).join(' · ')}
+function tagHTML(r,head){
+ if(r.win!=='A'&&r.win!=='B')return'';
+ const ch=(k,v,t,on,x)=>`<button class="chip${on?' on':''}${x?' x':''}" data-tg="${k}" data-v="${v}">${esc(t)}</button>`;
+ const row=(lab,items)=>`<div class="tgr"><span>${lab}</span><div style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.join('')}</div></div>`;
+ let h=head||'';
+ h+=row('누가',whoKeys().map(k=>ch('who',k,svName(k),r.who===k)));
+ h+=row('어떻게',HOW.map(([k,t])=>ch('how',k,t,r.how===k,!howOK(r,k))));
+ if(+S.set.detail){h+='<div class="tgsep"></div>'+row('샷',SHOT.map(([k,t])=>ch('shot',k,t,r.shot===k)))+row('전술',[ch('net','1','네트 대시',!!r.net)])}
+ return h;
+}
+function applyTag(r,k,v){
+ if(k==='net'){r.net=!r.net;if(!r.net)delete r.net}
+ else if(k==='how'&&!howOK(r,v)){const sv=svAt(r);toast(!sv?'앞 포인트 결과가 있어야 서버를 알 수 있어요':v==='A'?'에이스는 서버 쪽이 땄을 때만 골라요':'더블폴트는 리시브 쪽이 땄을 때만 골라요');return false}
+ else if(r[k]===v)delete r[k];
+ else{r[k]=v;if(k==='how'&&(v==='A'||v==='D'))r.who=svAt(r)}
+ fixTag(r);save();return true;
+}
 
 /* ---------- 2-1. 빠른 확인 · 직접 표시 ---------- */
 const qv=document.createElement('video');qv.playsInline=true;qv.muted=false;qv.preload='auto';
@@ -829,7 +907,7 @@ document.querySelector('#sq').addEventListener('click',e=>{
  const q=e.target.closest('[data-q]');
  if(q){
   const v=q.dataset.q;
-  if(v==='D'){r.del=true;toast('후보에서 뺐어요 (결과 화면 아래에서 복구)')}else{r.win=v;r.review=false}
+  if(v==='D'){r.del=true;toast('후보에서 뺐어요 (결과 화면 아래에서 복구)')}else{r.win=v;r.review=false;r.amb=false;fixTag(r)}
   save();renderAll();qNext(r);return;
  }
  const a=e.target.closest('[data-adj]');
@@ -855,7 +933,7 @@ function startMark(){
  auto.forEach(r=>r.del=true);save();renderAll();
  kinds=S.cands?classify(S.cands):null;
  const mine=live(),t0=mine.length?mine[mine.length-1].e:0;
- mk={start:null,added:[],pend:null,good:t0,prog:false};mGd=null;$('mGuard').hidden=true;
+ mk={start:null,added:[],pend:null,good:t0,prog:false,tag:null,rcvHide:{}};mGd=null;$('mGuard').hidden=true;
  enterMode('m');useVideo('mw',true);$('mw').style.aspectRatio=S.vw+'/'+S.vh;qSeg=null;
  const go=()=>{mkSeek(t0);qv.playbackRate=S.set.mrate};
  if(qv.readyState)go();else qv.addEventListener('loadedmetadata',go,{once:true});
@@ -869,11 +947,13 @@ function snapHit(t,lo){
  return best==null?{t:raw,hit:false}:{t:best,hit:true};
 }
 const lastEnd=()=>live().reduce((m,r)=>Math.max(m,r.l),0);
-const resTxt=r=>r.win==='A'?tn(0)+' 득점':r.win==='B'?tn(1)+' 득점':r.win==='F'?'폴트·렛':r.win==='X'?'점수 없음':'결과 미입력';
+const resTxt=r=>r.win==='A'?tn(0)+' 득점':r.win==='B'?tn(1)+' 득점':r.win==='F'?'폴트':r.win==='L'?'렛':r.amb?'애매':r.win==='X'?'점수 없음':'결과 미입력';
 $('mWin').onclick=e=>{
  const b=e.target.closest('[data-w]');if(!b||!mk||!mk.pend||mGd)return;
  const r=S.rallies.find(x=>x.id===mk.pend.id);mk.pend=null;
- if(r){r.win=b.dataset.w;save();renderAll();const sr=S.sc.res[r.id];toast(`#${num(r)} ${resTxt(r)}`+(sr&&sr.after?` → ${sr.ended?tn(sr.w)+(sr.ended==='set'?' 세트':' 게임'):pts(sr.after).replace('-',' : ')}`:''))}
+ if(r){const w=b.dataset.w;if(w==='?'){r.win=null;r.amb=true;r.review=true}else{r.win=w;r.amb=false}fixTag(r);save();renderAll();const sr=S.sc.res[r.id];
+  toast(w==='?'?`#${num(r)} 애매 · 결과 화면에서 나중에 골라요`:`#${num(r)} ${resTxt(r)}`+(sr&&sr.after?` → ${sr.ended?tn(sr.w)+(sr.ended==='set'?' 세트':' 게임'):pts(sr.after).replace('-',' : ')}`:''));
+  mk.tag=(w==='A'||w==='B')?r.id:null}
  renderMark();
 };
 $('mBtn').onclick=()=>{
@@ -882,18 +962,52 @@ $('mBtn').onclick=()=>{
  if(mk.start==null){
   const le=lastEnd();
   if(t<le)return toast(`이전 랠리 끝(${tf(le)}) 뒤에서 시작해 주세요`);
-  mk.start=snapHit(t,le?le+0.1:0);toast(mk.start.hit?'시작 표시 (타구음에 맞춤)':'시작 표시');renderMark();return}
+  mk.tag=null;mk.start=snapHit(t,le?le+0.1:0);mk.start.raw=t;mk.start.rate=qv.playbackRate;toast(mk.start.hit?'시작 표시 (타구음에 맞춤)':'시작 표시');renderMark();return}
  const en=snapHit(t,mk.start.t+0.3);
  if(en.t<=mk.start.t+0.5){toast('끝은 시작보다 뒤여야 해요');return}
  const f=mk.start.t,l=en.t,h=[];
  if(S.cands&&kinds)for(let i=0;i<S.cands.n;i++){const x=S.cands.t[i];if(x>=f-0.01&&x<=l+0.01&&kinds[i])h.push([+x.toFixed(2),kinds[i]])}
- const r={id:uid(),s:+Math.max(0,f-S.set.pre).toFixed(2),e:+Math.min(S.dur,l+S.set.post).toFixed(2),f:+f.toFixed(2),l:+l.toFixed(2),h,hits:h.length,review:false,sel:true,fav:false,win:null,del:false,man:true};
+ const r={id:uid(),s:+Math.max(0,f-S.set.pre).toFixed(2),e:+Math.min(S.dur,l+S.set.post).toFixed(2),f:+f.toFixed(2),l:+l.toFixed(2),h,hits:h.length,review:false,sel:true,fav:false,win:null,del:false,man:true,
+  tap:[+(mk.start.raw??f).toFixed(2),mk.start.rate||1,+t.toFixed(2),qv.playbackRate]};
  S.rallies.push(r);S.rallies.sort((a,b)=>a.s-b.s);mk.added.push(r.id);mk.pend={id:r.id,start:mk.start};mk.start=null;save();renderAll();renderMark();
+};
+/* 재생 중 매 프레임 다시 그려도 버튼이 바뀌지 않게 (탭이 끊기지 않도록) */
+const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+/* 결과 직후 태그 줄: 안 눌러도 재생은 계속, 다음 시작 표시를 누르면 닫힘 */
+function renderTag(pr){
+ const box=$('mTag'),r=!pr&&!mGd&&mk.tag&&S.rallies.find(x=>x.id===mk.tag&&!x.del);
+ if(!r||(r.win!=='A'&&r.win!=='B')){box.hidden=true;return}
+ const was=box.hidden;setH(box,tagHTML(r,`<div class="tgh"><span>#${num(r)} ${esc(resTxt(r))} · 선택 사항</span><span>안 눌러도 돼요</span></div>`));box.hidden=false;
+ if(was)requestAnimationFrame(()=>box.scrollIntoView({behavior:'smooth',block:'nearest'}));
+}
+$('mTag').onclick=e=>{const b=e.target.closest('[data-tg]');if(!b||!mk||!mk.tag)return;const r=S.rallies.find(x=>x.id===mk.tag);if(r&&applyTag(r,b.dataset.tg,b.dataset.v)){renderList();renderTag(null)}};
+/* 복식 리시브 위치: 세트마다 팀별로 듀스 쪽에서 받는 사람 */
+function renderRecv(pr){
+ const box=$('mRecv'),si=S.sc?S.sc.s.sets.length:0,cur=S.meta.rcv[si]||{};
+ const show=dbl()&&!pr&&!mGd&&mk.start==null&&!mk.rcvHide[si]&&!(cur.A&&cur.B);
+ if(!show){box.hidden=true;return}
+ const prev=si>0&&S.meta.rcv[si-1],ch=(T,k)=>`<button class="chip${cur[T]===k?' on':''}" data-rt="${T}" data-rk="${k}">${esc(pn(k))}</button>`;
+ const row=(T,lab)=>`<div class="tgr"><span>${lab}</span><div style="grid-template-columns:repeat(2,minmax(0,1fr))">${ch(T,T+'1')}${ch(T,T+'2')}</div></div>`;
+ const was=box.hidden;
+ setH(box,`<div style="font-size:14px;font-weight:600">${si+1}세트 듀스 쪽에서 받는 사람</div>${row('A','우리')}${row('B','상대')}
+<div class="mu sm mt">애드 쪽은 나머지 선수로 자동이에요. 모르면 비워 두고 나중에 골라도 돼요.</div>
+<div class="g2 mt">${prev&&prev.A&&prev.B?'<button data-rc="same">지난 세트와 같게</button>':'<button data-rc="later">나중에</button>'}<button class="primary" data-rc="ok">확인</button></div>`);
+ box.hidden=false;if(was)requestAnimationFrame(()=>box.scrollIntoView({behavior:'smooth',block:'nearest'}));
+}
+$('mRecv').onclick=e=>{
+ if(!mk)return;const si=S.sc?S.sc.s.sets.length:0,cur=S.meta.rcv[si]=S.meta.rcv[si]||{};
+ const c=e.target.closest('[data-rt]');
+ if(c){cur[c.dataset.rt]=cur[c.dataset.rt]===c.dataset.rk?undefined:c.dataset.rk;S.meta.rcv[si]=JSON.parse(JSON.stringify(cur));saveMeta();renderAll();
+  if(S.meta.rcv[si].A&&S.meta.rcv[si].B)toast('리시브 위치를 저장했어요');renderMark();return}
+ const b=e.target.closest('[data-rc]');if(!b)return;
+ if(b.dataset.rc==='same'){S.meta.rcv[si]={...S.meta.rcv[si-1]};saveMeta();renderAll();toast('지난 세트와 같게 했어요')}
+ else mk.rcvHide[si]=true;
+ renderMark();
 };
 /* 끝 표시 취소 → 시작 표시로 되돌림 */
 function cancelEnd(){const id=mk.pend.id;S.rallies=S.rallies.filter(r=>r.id!==id);mk.added=mk.added.filter(x=>x!==id);mk.start=mk.pend.start;mk.pend=null;save();renderAll()}
 $('mUndo').onclick=()=>{
- if(mGd)return;
+ if(mGd)return;mk.tag=null;
  if(mk.pend){cancelEnd();toast('끝 표시를 취소했어요. 끝을 다시 눌러 주세요')}
  else if(mk.start!=null){mk.start=null;toast('시작 표시를 취소했어요')}
  else{const L=live();if(!L.length)return toast('취소할 표시가 없어요');
@@ -931,7 +1045,41 @@ $('mGdY').onclick=()=>{
  mGd=null;mkSeek(t);renderGuard();
 };
 $('mGdN').onclick=()=>{if(!mGd)return;const f=mGd.from;mGd=null;if(Math.abs(qv.currentTime-f)>0.05)mkSeek(f);renderGuard()};
-$('mBack').onclick=()=>{if(mGd)return;const c=qv.currentTime;tryBack(Math.max(0,c-5),c)};
+/* 이동 버튼: 짧게 = 5초, 길게 = 누르는 동안 빠르게 (약 4배 → 2초 뒤 약 12배), 떼면 원래 재생 상태
+   뒤로 갈 땐 앞 랠리 끝·시작 표시 지점에서 멈춤 (결과 대기 중엔 확인 바) */
+function backFloor(t){
+ let f=-1,why='';
+ if(mk.start!=null&&mk.start.t<=t+0.05&&mk.start.t>f){f=mk.start.t;why='시작 표시 지점이라'}
+ for(const r of live()){if(r.l<=t+0.05&&r.l>f){f=r.l;why=`#${num(r)} 끝 지점이라`}}
+ return f<0?null:{t:f,why};
+}
+function navStep(dir,d){
+ const c=qv.currentTime;
+ if(dir>0){mkSeek(Math.min(S.dur-0.1,c+d));return true}
+ if(mk.pend){tryBack(Math.max(0,c-d),c);return false}
+ const fl=backFloor(c),t=Math.max(0,c-d);
+ if(fl&&t<fl.t){if(c-fl.t>0.05)mkSeek(fl.t);try{navigator.vibrate&&navigator.vibrate(60)}catch(_){}toast(`${fl.why} 멈췄어요`);return false}
+ mkSeek(t);return true;
+}
+for(const id of['mBack','mFwd']){
+ const b=$(id),dir=+b.dataset.d;let hold=null;
+ const end=()=>{if(!hold)return;const h=hold;hold=null;clearTimeout(h.tm);clearInterval(h.iv);$('mFast').hidden=true;
+  if(!h.fast){if(!mGd)navStep(dir,5)}else if(h.wasPlay&&!mGd&&!mk.pend)qv.play().catch(()=>{})};
+ b.addEventListener('pointerdown',e=>{
+  if(!mk||mGd)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}
+  hold={fast:false,wasPlay:!qv.paused,tm:setTimeout(()=>{
+   if(!hold)return;hold.fast=true;hold.t0=performance.now();hold.pos=qv.currentTime;hold.last=hold.t0;qv.pause();
+   const ov=$('mFast');ov.hidden=false;
+   hold.iv=setInterval(()=>{
+    if(!hold)return;const now=performance.now(),sp=now-hold.t0<2000?4:12;
+    ov.textContent=(dir<0?'◀◀ ×':'▶▶ ×')+sp;
+    if(qv.seeking)return;const dt=(now-hold.last)/1000;hold.last=now;
+    if(!navStep(dir,sp*Math.max(dt,0.1))){clearInterval(hold.iv);hold.iv=0}
+   },150)},400)};
+ });
+ b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end);
+ b.addEventListener('contextmenu',e=>e.preventDefault());
+}
 /* 영상 재생바로 앞쪽을 눌러도 같은 규칙: 일단 제자리로 돌리고 물어봄 */
 /* seeking 시점의 위치를 기억 (seeked 직전에 timeupdate가 먼저 오므로) */
 qv.addEventListener('seeking',()=>{if(S.step==='m'&&mk&&!mk.prog&&mk.from==null)mk.from=mk.good});
@@ -961,7 +1109,7 @@ function renderMark(light){
  if(!mk||!S.dur)return;
  if(light){if(!qv.paused&&!qv.seeking&&!mk.prog)mk.good=qv.currentTime;cancelAnimationFrame(mRaf);mRaf=requestAnimationFrame(()=>renderMark());return}
  const P=t=>(t/S.dur*100).toFixed(2)+'%',W=t=>(t/S.dur*100).toFixed(2)+'%';
- let h=live().map(r=>`<i class="${r.win==='F'?'w':''}" style="left:${P(r.s)};width:${W(r.e-r.s)}"></i>`).join('');
+ let h=live().map(r=>`<i class="${isFL(r)||r.amb?'w':''}" style="left:${P(r.s)};width:${W(r.e-r.s)}"></i>`).join('');
  if(mk.start!=null)h+=`<i class="w" style="left:${P(mk.start.t)};width:${W(Math.max(0.5,qv.currentTime-mk.start.t))}"></i>`;
  h+=`<i style="left:${P(qv.currentTime)};width:2px;background:var(--tx)"></i>`;
  $('mTl').innerHTML=h;
@@ -969,7 +1117,7 @@ function renderMark(light){
  const b=$('mBtn');b.textContent=mk.start==null?'랠리 시작 표시':'랠리 끝 표시';b.classList.toggle('end',mk.start!=null);
  const pr=mk.pend&&S.rallies.find(x=>x.id===mk.pend.id);b.hidden=!!pr||!!mGd;$('mWin').hidden=!pr||!!mGd;
  if(pr){$('mInfo').textContent=`#${num(pr)} ${tf(pr.s)} ~ ${tf(pr.e)} · 누가 땄나요?`;$('mSA').textContent=tn(0);$('mSB').textContent=tn(1)}
- renderBoard(pr);
+ renderBoard(pr);renderTag(pr);renderRecv(pr);
  $('mRate').textContent=S.set.mrate+'배';
  $('mHelp').textContent=(S.set.snap&&S.cands?'표시한 지점은 가까운 타구음에 맞춰요. ':'탭이 늦는 만큼 자동으로 앞당겨 계산해요. ')+`앞뒤로 ${S.set.pre}초·${S.set.post}초 여유를 줘요.`;
 }
@@ -980,11 +1128,11 @@ $('mExit').onclick=()=>{
  mk=null;mGd=null;$('mGuard').hidden=true;qv.pause();show(2);makeThumbs()};
 
 /* ---------- 결과 백업 ---------- */
-const BK_SET=['scoring','tA','tB','fA','fB','pre','post','fmt','pA1','pA2','pB1','pB2','sv1','sv2'];
+const BK_SET=['scoring','tA','tB','fA','fB','pre','post','fmt','pA1','pA2','pB1','pB2','sv1','sv2','detail'];
 $('bkSave').onclick=()=>{
  if(!S.file)return;
  const data={app:'rally-cutter',ver:1,saved:new Date().toISOString(),video:{name:S.file.name,size:S.file.size,dur:+S.dur.toFixed(2)},
-  set:Object.fromEntries(BK_SET.map(k=>[k,S.set[k]])),rallies:S.rallies.map(({th,...r})=>r)};
+  set:Object.fromEntries(BK_SET.map(k=>[k,S.set[k]])),meta:S.meta,rallies:S.rallies.map(({th,...r})=>r)};
  const f=new File([JSON.stringify(data)],`${baseName()} 랠리 기록.json`,{type:'application/json'});
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(a.href),10000);toast('백업 파일을 저장했어요');
@@ -998,6 +1146,7 @@ $('bkIn').onchange=async e=>{
  if(!same&&!confirm(`지금 영상(${S.file.name})이 아닌 "${d.video?d.video.name:'알 수 없음'}"의 백업이에요. 그래도 불러올까요?`))return;
  if(edited()&&!confirm('지금 결과를 백업 내용으로 바꿔요. 계속할까요?'))return;
  for(const k of BK_SET)if(d.set&&k in d.set)S.set[k]=d.set[k];st('set',S.set);
+ if(d.meta){S.meta={vi:d.meta.vi||{},rcv:Array.isArray(d.meta.rcv)?d.meta.rcv:[]};saveMeta();viUI()}
  for(const k of['tA','tB','fA','fB','pA1','pA2','pB1','pB2'])$(k).value=S.set[k];scoringLabel();fmtUI();for(const k of['pre','post']){$(k).value=S.set[k];$(k+'V').textContent=lab[k](S.set[k])}
  S.rallies=d.rallies.filter(r=>r&&isFinite(r.s)&&isFinite(r.e)).map(r=>({...r,s:Math.max(0,Math.min(S.dur,+r.s)),e:Math.max(0,Math.min(S.dur,+r.e))})).sort((a,b)=>a.s-b.s);
  S.open=null;S.edit=0;S.win=null;save();renderAll();makeThumbs();toast(`랠리 ${live().length}개를 불러왔어요`);
@@ -1007,7 +1156,7 @@ $('bkIn').onchange=async e=>{
 /* 직접 표시한 랠리(첫 탭~끝 탭)를 정답으로, 같은 영상의 자동 분석 결과와 비교 */
 /* 폴트·렛 구간(fault)은 바로 다음 포인트와 같은 묶음(g)으로 본다 */
 function groupTruth(L){L.sort((a,b)=>a.f-b.f);let g=0;const gs={};for(const t of L){t.g=g;gs[g]=Math.min(gs[g]??1e9,t.f);if(!t.fault)g++}for(const t of L)t.gs=gs[t.g];return L}
-const truthOf=()=>groupTruth(live().filter(r=>r.man).map(r=>({f:Math.max(r.s,r.f??r.s),l:Math.min(r.e,r.l??r.e),fault:r.win==='F'})).filter(x=>x.l>x.f));
+const truthOf=()=>groupTruth(live().filter(r=>r.man).map(r=>({f:Math.max(r.s,r.f??r.s),l:Math.min(r.e,r.l??r.e),fault:isFL(r)})).filter(x=>x.l>x.f));
 const truthArr=T=>T.map(t=>t.fault?[+t.f.toFixed(2),+t.l.toFixed(2),1]:[+t.f.toFixed(2),+t.l.toFixed(2)]);
 const truthFrom=a=>groupTruth(a.map(([f,l,x])=>({f,l,fault:!!x})));
 function cmpCalc(T,A){
@@ -1109,33 +1258,102 @@ $('lrnSw').onchange=async()=>{
  lrnUI();
 };
 
-/* ---------- 개선에 참여하기: 소리(16kHz AAC) + 직접 표시 구간을 한 파일로 ---------- */
-let bkOut=null;
+/* ---------- 개선에 참여하기: 소리(스테레오 16kHz AAC) + 포인트 정보 전부를 한 파일로, 선택 시 저화질 영상(360p 초당 5장) 따로 ---------- */
+let bkOut=[];
+function lvUI(){
+ const ok=wcOK();$('lvSw').disabled=!ok;if(!ok)$('lvSw').checked=false;
+ $('lvN').textContent=ok?`360p · 초당 5장 · 약 ${Math.max(1,Math.round(S.dur*0.016))}MB · 시간이 더 걸려요`:'이 기기에서는 만들 수 없어요';
+}
+/* 선수 이름 대신 P1~P4 (복식 우리 P1·P2, 상대 P3·P4 / 단식 우리 P1, 상대 P2) */
+const ANON={A1:'P1',A2:'P2',B1:'P3',B2:'P4',A:'P1',B:'P2'};
+const anon=k=>k?ANON[k]||null:null;
+function learnPoints(){
+ const sc=S.sc||scoreRun(),r2=x=>x==null?null:+(+x).toFixed(2);
+ return live().filter(r=>r.man).map(r=>{const b=sc.res[r.id],bf=b&&b.before;
+  const o={f:r2(r.f??r.s),l:r2(r.l??r.e),s:r2(r.s),e:r2(r.e),win:r.win||null};
+  if(r.amb)o.amb=1;if(r.fav)o.fav=1;if(r.who)o.who=anon(r.who);if(r.how)o.how=r.how;if(r.shot)o.shot=r.shot;if(r.net)o.net=1;if(r.tap)o.tap=r.tap;
+  if(bf)Object.assign(o,{sv:anon(bf.sv),rc:anon(bf.rc),g:bf.g,p:bf.p,tb:bf.tb?1:0,sets:bf.sets});
+  return o});
+}
+/* 전체 영상을 360p 초당 5장으로 (소리 없음, WebCodecs) */
+async function lowVideo(P){
+ const file=S.file,src=await mp4Open(file),V0=src.v;
+ const dcfg={codec:V0.codec,description:V0.desc,codedWidth:V0.w,codedHeight:V0.h};
+ if(!(await VideoDecoder.isConfigSupported(dcfg).catch(()=>({}))).supported)throw new Error('이 기기에서 이 영상 형식을 풀 수 없어요');
+ const rot=V0.rot,sw=rot%180?V0.h:V0.w,sh=rot%180?V0.w:V0.h;let W,H;
+ if(sw>=sh){H=360;W=Math.round(360*sw/sh/2)*2}else{W=360;H=Math.round(360*sh/sw/2)*2}
+ let ecfg=null;
+ for(const codec of['avc1.42001f','avc1.4d001f','avc1.640028'])for(const hw of['prefer-hardware','no-preference']){if(ecfg)break;
+  const c={codec,width:W,height:H,bitrate:150000,framerate:5,hardwareAcceleration:hw,avc:{format:'avc'}};
+  if((await VideoEncoder.isConfigSupported(c).catch(()=>({}))).supported)ecfg=c}
+ if(!ecfg)throw new Error('이 기기에서 저화질 영상을 만들 수 없어요');
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ let desc=null,failed=null,next=0,lastKey=-1e9;const outV=[];
+ const enc=new VideoEncoder({output:(ch,meta)=>{const md=meta&&meta.decoderConfig&&meta.decoderConfig.description;if(md&&!desc)desc=ArrayBuffer.isView(md)?new Uint8Array(md.buffer.slice(md.byteOffset,md.byteOffset+md.byteLength)):new Uint8Array(md.slice(0));
+  const d=new Uint8Array(ch.byteLength);ch.copyTo(d);outV.push({t:ch.timestamp,d,k:ch.type==='key'})},error:e=>{failed=e}});
+ enc.configure(ecfg);
+ const dec=new VideoDecoder({output:f=>{try{const t=f.timestamp/1e6;
+   if(t+1e-3<next){f.close();return}next=Math.floor(t*5+1e-6)/5+0.2;
+   x.save();x.translate(W/2,H/2);x.rotate(rot*Math.PI/180);const dw=rot%180?H:W,dh=rot%180?W:H;x.drawImage(f,-dw/2,-dh/2,dw,dh);x.restore();f.close();
+   const us=Math.round(t*1e6),kf=us-lastKey>=10e6;if(kf)lastKey=us;const vf=new VideoFrame(c,{timestamp:us});enc.encode(vf,{keyFrame:kf});vf.close()}
+  catch(e){failed=e;try{f.close()}catch(_){}}},error:e=>{failed=e}});
+ dec.configure(dcfg);
+ const ev=!!dec.addEventListener,ok=()=>dec.decodeQueueSize<=8&&enc.encodeQueueSize<=4;
+ const waitQ=async()=>{while(!ok()&&!failed)await new Promise(res=>{let tm=0;const fin=()=>{if(ev){dec.removeEventListener('dequeue',fin);enc.removeEventListener('dequeue',fin)}clearTimeout(tm);res()};if(ev){dec.addEventListener('dequeue',fin);enc.addEventListener('dequeue',fin)}tm=setTimeout(fin,ev?50:5)})};
+ try{
+  const B=240;
+  for(let i0=0;i0<V0.n;i0+=B){
+   const i1=Math.min(V0.n,i0+B);let lo=Infinity,hi=0;for(let i=i0;i<i1;i++){lo=Math.min(lo,V0.off[i]);hi=Math.max(hi,V0.off[i]+V0.size[i])}
+   const buf=new Uint8Array(await file.slice(lo,hi).arrayBuffer());
+   for(let i=i0;i<i1;i++){if(failed)throw failed;await waitQ();
+    dec.decode(new EncodedVideoChunk({type:V0.key[i]||i===0?'key':'delta',timestamp:Math.round(V0.t(i)*1e6),duration:Math.round(V0.dur[i]/V0.ts*1e6),data:buf.subarray(V0.off[i]-lo,V0.off[i]-lo+V0.size[i])}))}
+   P(i1/V0.n);
+  }
+  await dec.flush();await enc.flush();if(failed)throw failed;
+ }finally{try{dec.close()}catch(_){}try{enc.close()}catch(_){}}
+ if(!desc||!outV.length)throw new Error('저화질 영상을 만들지 못했어요');
+ outV.sort((p,q)=>p.t-q.t);
+ const VO={ts:90000,size:[],dur:[],keys:[],stsc:[],chunks:[],total:0,desc},parts=[];let dataLen=0;
+ const t0=outV[0].t/1e6;
+ for(let k=0;k<outV.length;k+=25){const arr=outV.slice(k,k+25);VO.chunks.push(dataLen);VO.stsc.push([VO.chunks.length-1,arr.length]);
+  for(let q=0;q<arr.length;q++){const o=arr[q],nx=k+q+1<outV.length?outV[k+q+1].t/1e6:o.t/1e6+0.2;VO.dur.push(Math.max(1,Math.round((nx-o.t/1e6)*90000)));
+   VO.size.push(o.d.length);if(o.k||VO.size.length===1)VO.keys.push(VO.size.length-1);dataLen+=o.d.length}
+  parts.push(new Blob(arr.map(o=>o.d)))}
+ VO.total=outV[outV.length-1].t/1e6+0.2-t0;
+ return mp4Write(VO,null,W,H,'video/mp4').blob(parts,dataLen);
+}
 $('bkLearn').onclick=async()=>{
  if(S.busy)return toast('작업 중이에요');
  const T=truthOf();if(T.filter(t=>!t.fault).length<3)return toast('직접 표시한 랠리가 3개 이상 있어야 해요');
- S.busy=true;const wl=await wake(),P=barP('bkProg');let ff=null;$('bkOut').innerHTML='';
+ const wantV=$('lvSw').checked&&wcOK();
+ S.busy=true;const wl=await wake(),P=barP('bkProg');let ff=null;$('bkOut').innerHTML='';bkOut=[];
+ const aw=wantV?0.4:1;
  try{
-  ff=await engine(p=>P('준비 중',p*0.1));const mp=await ff.call({t:'mount',file:S.file});
-  ff.L.log=msg=>{const m=/time=(\d+):(\d+):([\d.]+)/.exec(msg);if(m)P('소리 추출 중',0.1+0.85*Math.min(1,(+m[1]*3600+ +m[2]*60+ +m[3])/S.dur))};
-  const r=await ff.call({t:'exec',args:['-i',mp.name,'-vn','-ac','1','-ar','16000','-c:a','aac','-b:a','32k','/p.m4a']});ff.L.log=null;
+  ff=await engine(p=>P('준비 중',p*0.1*aw));const mp=await ff.call({t:'mount',file:S.file});
+  ff.L.log=msg=>{const m=/time=(\d+):(\d+):([\d.]+)/.exec(msg);if(m)P('소리 추출 중',(0.1+0.85*Math.min(1,(+m[1]*3600+ +m[2]*60+ +m[3])/S.dur))*aw)};
+  const r=await ff.call({t:'exec',args:['-i',mp.name,'-vn','-ac','2','-ar','16000','-c:a','aac','-b:a','48k','/p.m4a']});ff.L.log=null;
   if(r.ret!==0)throw new Error('소리를 추출하지 못했어요');
   const d=(await ff.call({t:'read',p:'/p.m4a'})).data;await ff.call({t:'rm',p:'/p.m4a'});
   const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=()=>rej(fr.error);fr.readAsDataURL(new Blob([d]))});
-  const data={app:'rally-cutter',type:'learn',ver:1,saved:new Date().toISOString(),video:{name:S.file.name,size:S.file.size,dur:+S.dur.toFixed(2)},place:S.set.place,
-   truth:truthArr(T),audio:{mime:'audio/mp4',sr:16000,data:b64}};
-  bkOut={blob:new Blob([JSON.stringify(data)],{type:'application/json'}),name:`${baseName()} 학습 데이터.json`};
-  $('bkOut').innerHTML=`<div class="out"><span>${esc(bkOut.name)} · ${(bkOut.blob.size/1e6).toFixed(1)}MB</span><button data-b="dl">저장</button><button data-b="sh">공유</button></div>`;
+  const o=svOrder(),rc=S.meta.rcv.map(x=>x?{A:anon(x.A),B:anon(x.B)}:null);
+  const data={app:'rally-cutter',type:'learn',ver:2,saved:new Date().toISOString(),video:{name:S.file.name,size:S.file.size,dur:+S.dur.toFixed(2),w:S.vw,h:S.vh},
+   place:S.set.place,info:{...S.meta.vi},fmt:dbl()?'d':'s',scoring:S.set.scoring,svOrder:o.map(anon),rcv:rc,pre:S.set.pre,post:S.set.post,
+   truth:truthArr(T),points:learnPoints(),audio:{mime:'audio/mp4',sr:16000,ch:2,data:b64}};
+  bkOut.push({blob:new Blob([JSON.stringify(data)],{type:'application/json'}),name:`${baseName()} 학습 데이터.json`});
+  if(wantV){P('저화질 영상 만드는 중',aw);const vb=await lowVideo(p=>P('저화질 영상 만드는 중',aw+(1-aw)*p));bkOut.push({blob:vb,name:`${baseName()} 학습 영상.mp4`})}
+  $('bkOut').innerHTML=bkOut.map((f,i)=>`<div class="out"><span>${esc(f.name)} · ${(f.blob.size/1e6).toFixed(1)}MB</span><button data-b="dl" data-i="${i}">저장</button><button data-b="sh" data-i="${i}">공유</button></div>`).join('')
+   +(bkOut.length>1?'<button class="wide mt" data-b="all">두 파일 함께 공유</button>':'');
   P('완료',1);toast('파일을 만들었어요. 공유를 눌러 보내 주세요');
   requestAnimationFrame(()=>$('bkOut').scrollIntoView({behavior:'smooth',block:'nearest'}));
  }catch(e){console.error(e);toast(e.message||'파일을 만들지 못했어요');$('bkProg').hidden=true}
  finally{if(ff)ff.L.log=null;S.busy=false;if(wl)wl.release().catch(()=>{})}
 };
 $('bkOut').onclick=e=>{
- const b=e.target.closest('[data-b]');if(!b||!bkOut)return;
- if(b.dataset.b==='dl')return saveBlob(bkOut.blob,bkOut.name);
- const f=new File([bkOut.blob],bkOut.name,{type:'application/json'});
- if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:'랠리 추출 학습 데이터'}).catch(()=>{});else toast('이 기기에서는 공유를 쓸 수 없어요. 저장 후 보내 주세요');
+ const b=e.target.closest('[data-b]');if(!b||!bkOut.length)return;
+ const L=b.dataset.b==='all'?bkOut:[bkOut[+b.dataset.i]];
+ if(b.dataset.b==='dl')return saveBlob(L[0].blob,L[0].name);
+ const fs=L.map(f=>new File([f.blob],f.name,{type:f.blob.type}));
+ if(navigator.canShare&&navigator.canShare({files:fs}))navigator.share({files:fs,title:'랠리 추출 학습 데이터'}).catch(()=>{});else toast('이 기기에서는 공유를 쓸 수 없어요. 저장 후 보내 주세요');
 };
 
 /* ---------- 개발자 도구: 참여 파일 불러오기 · 학습 데이터 내보내기 ---------- */

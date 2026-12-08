@@ -123,7 +123,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .hlr{display:grid;grid-template-columns:34px minmax(0,1fr) 40px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--ln);font-size:14px}
 .hlr:first-child{border-top:0;margin-top:6px}.hlr .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hlr .t{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hlr .k{font-size:12px;color:var(--mu)}.hlr .sc{font-size:12px;font-weight:700;text-align:center;border-radius:8px;background:var(--acb);color:var(--ac);padding:2px 0}
-.tgr{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--sub)}
+.tgr{display:grid;grid-template-columns:58px minmax(0,1fr);gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--sub)}
 .tgr>div{display:grid;gap:4px}.tgr .chip{width:100%;padding:0 2px;color:var(--tx)}.tgr .chip.on{color:var(--act)}.tgr .chip.x{color:var(--mu)}
 .tgh{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub)}.tgh span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tgsep{border-top:1px solid var(--ln);margin:8px 0 2px}
@@ -198,12 +198,24 @@ body.view #hlPlay,body.view #stPlay{grid-column:1/-1}
 .mdet{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:10px 12px;cursor:default}
 .mdet .kv{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;font-size:13px;padding:2px 0}
 .mdet .kv span:first-child{color:var(--sub)}.mdet .kv span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qm{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--bg);color:var(--sub);font-size:11px;font-weight:700;line-height:1;cursor:pointer;position:relative;vertical-align:middle;margin-left:4px;flex:none;font-style:normal}
+.qm::after{content:'';position:absolute;inset:-12px}
+.card .qm{background:#EEF0EE}
+.sth{display:flex;align-items:center}
+#pop{position:fixed;inset:0;background:#0006;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+#pop[hidden]{display:none!important}
+.popb{background:#fff;border-radius:20px;padding:20px;max-width:340px;width:100%;max-height:80vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.popb>b{font-size:16px;display:block;margin-bottom:10px}
+.hp{padding:7px 0;border-top:1px solid var(--ln);font-size:13px;line-height:1.5}.hp:first-child{border-top:0;padding-top:0}
+.hp b{display:block;color:var(--ac);font-size:13px}.hp span{color:var(--sub)}
+.hpf{margin-top:10px;font-size:12px;color:var(--mu)}
 .mgh{font-size:12px;color:var(--sub);margin:12px 0 2px;font-weight:600}
 </style>
 </head>
 <body>
 <header><div class="ttl">랠리 추출</div></header><nav class="steps"><button data-s="1">분석</button><button data-s="2">결과</button><button data-s="4">통계</button><button data-s="3">내보내기</button></nav>
 <main>
+<div id="pop" hidden><div class="popb" role="dialog"><b id="popT"></b><div id="popB"></div><button class="primary wide mt" id="popOk">확인</button></div></div>
 <div class="vban" id="vBan" hidden><span id="vBanT"></span><button id="vHome">내 앱으로</button></div>
 <div class="card" id="vWho" hidden><b id="vWhoT"></b><div class="sub sm" style="margin:4px 0 10px">나를 고르면 통계와 하이라이트가 내 기준으로 열려요.</div><div class="g4" id="vWhoSel"></div><button class="wide mt" id="vWhoSkip">그냥 볼게요</button></div>
 <section class="scr" id="s1">
@@ -315,7 +327,7 @@ body.view #hlPlay,body.view #stPlay{grid-column:1/-1}
 <section class="scr" id="s3">
  <div class="card" id="hlCard">
   <div class="hrow" style="align-items:baseline;gap:8px"><b style="font-size:15px">하이라이트</b><span class="mu sm" id="hlSub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span></div>
-  <div class="sub sm" style="margin:10px 0 6px">모음 종류</div><div class="g2" id="hlKind"></div>
+  <div class="sub sm" style="margin:10px 0 6px">모음 종류<span class="qm" data-help="hl">?</span></div><div class="g2" id="hlKind"></div>
   <div id="hlLenRow"><div class="sub sm" style="margin:10px 0 6px">길이</div><div class="g3" id="hlLen"></div></div>
   <div id="hlWhoRow"><div class="sub sm" style="margin:10px 0 6px">선수</div><div class="g4" id="hlWho"></div></div>
   <div class="sub sm" style="margin:12px 0 0" id="hlInfo"></div>
@@ -957,21 +969,22 @@ $('deleted').onclick=e=>{
 
 /* ---------- 태그: 누가·어떻게 (+ 자세히 기록: 샷·네트 대시) ---------- */
 /* who: 선수 키(A1…B2, 단식 A·B) · how: W 위너 E 에러 A 에이스 D 더블폴트 · shot: FH BH V SM LB · net: 네트 대시 */
-const HOW=[['W','위너'],['E','에러'],['A','에이스'],['D','더블폴트']],SHOT=[['FH','포핸드'],['BH','백핸드'],['V','발리'],['SM','스매시'],['LB','로브']];
+const EK=[['U','범실'],['F','강요 에러']],HOW=[['W','위너'],['E','에러'],['A','에이스'],['D','더블폴트']],SHOT=[['FH','포핸드'],['BH','백핸드'],['V','발리'],['SM','스매시'],['LB','로브']];
 const whoKeys=()=>dbl()?['A1','A2','B1','B2']:['A','B'];
 const svAt=r=>{const b=S.sc&&S.sc.res[r.id];return b&&b.before?b.before.sv:null};
 /* 에이스는 서버 쪽 득점, 더블폴트는 리시브 쪽 득점일 때만 (누가를 고르면 서버일 때만) */
 function howOK(r,k){if(k!=='A'&&k!=='D')return true;const sv=svAt(r);if(!sv||(r.who&&r.who!==sv))return false;return k==='A'?sv[0]===r.win:sv[0]!==r.win}
-function fixTag(r){if(r.win!=='A'&&r.win!=='B'){delete r.who;delete r.how;delete r.shot;delete r.net;return}if(r.how&&!howOK(r,r.how))delete r.how}
-function tagSum(r){if(r.win!=='A'&&r.win!=='B')return'';const h=HOW.find(x=>x[0]===r.how),sh=SHOT.find(x=>x[0]===r.shot);
- return[r.who&&svName(r.who),sh&&sh[1],h&&h[1],r.net&&'네트 대시'].filter(Boolean).join(' · ')}
+function fixTag(r){if(r.win!=='A'&&r.win!=='B'){delete r.who;delete r.how;delete r.shot;delete r.net;delete r.ek;return}if(r.how&&!howOK(r,r.how))delete r.how;if(r.how!=='E')delete r.ek}
+function tagSum(r){if(r.win!=='A'&&r.win!=='B')return'';const h=HOW.find(x=>x[0]===r.how),sh=SHOT.find(x=>x[0]===r.shot),ek=r.how==='E'&&EK.find(x=>x[0]===r.ek);
+ return[r.who&&svName(r.who),sh&&sh[1],ek?ek[1]:h&&h[1],r.net&&'네트 대시'].filter(Boolean).join(' · ')}
 function tagHTML(r,head){
  if(r.win!=='A'&&r.win!=='B')return'';
  const ch=(k,v,t,on,x)=>`<button class="chip${on?' on':''}${x?' x':''}" data-tg="${k}" data-v="${v}">${esc(t)}</button>`;
  const row=(lab,items)=>`<div class="tgr"><span>${lab}</span><div style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.join('')}</div></div>`;
  let h=head||'';
  h+=row('누가',whoKeys().map(k=>ch('who',k,svName(k),r.who===k)));
- h+=row('어떻게',HOW.map(([k,t])=>ch('how',k,t,r.how===k,!howOK(r,k))));
+ h+=row('어떻게<i class="qm" data-help="how">?</i>',HOW.map(([k,t])=>ch('how',k,t,r.how===k,!howOK(r,k))));
+ if(r.how==='E')h+=row('에러',EK.map(([k,t])=>ch('ek',k,t,r.ek===k)));
  if(+S.set.detail){h+='<div class="tgsep"></div>'+row('샷',SHOT.map(([k,t])=>ch('shot',k,t,r.shot===k)))+row('전술',[ch('net','1','네트 대시',!!r.net)])}
  return h;
 }
@@ -1412,7 +1425,7 @@ function learnPoints(){
  const sc=S.sc||scoreRun(),r2=x=>x==null?null:+(+x).toFixed(2);
  return live().filter(r=>r.man).map(r=>{const b=sc.res[r.id],bf=b&&b.before;
   const o={f:r2(r.f??r.s),l:r2(r.l??r.e),s:r2(r.s),e:r2(r.e),win:r.win||null};
-  if(r.amb)o.amb=1;if(r.fav)o.fav=1;if(r.who)o.who=anon(r.who);if(r.how)o.how=r.how;if(r.shot)o.shot=r.shot;if(r.net)o.net=1;if(r.tap)o.tap=r.tap;
+  if(r.amb)o.amb=1;if(r.fav)o.fav=1;if(r.who)o.who=anon(r.who);if(r.how)o.how=r.how;if(r.ek)o.ek=r.ek;if(r.shot)o.shot=r.shot;if(r.net)o.net=1;if(r.tap)o.tap=r.tap;
   if(bf)Object.assign(o,{sv:anon(bf.sv),rc:anon(bf.rc),g:bf.g,p:bf.p,tb:bf.tb?1:0,sets:bf.sets});
   return o});
 }
@@ -1538,7 +1551,7 @@ function stPoints(){
   const b=sc.res[r.id];
   if((r.win!=='A'&&r.win!=='B')||!b||!b.before){fc=0;continue}
   const bf=b.before;
-  out.push({r,id:r.id,set:bf.sets.length,gk:bf.sets.length+'-'+bf.gi,sv:bf.sv,rc:bf.rc,deuce:(bf.p[0]+bf.p[1])%2===0,tb:bf.tb,w:r.win,serve:Math.min(2,fc+1),ended:b.ended,how:r.how,who:r.who,shot:r.shot,net:!!r.net,hits:S.cands&&r.h&&r.h.length?r.h.length:null,dur:(r.l??r.e)-(r.f??r.s)});
+  out.push({r,id:r.id,set:bf.sets.length,gk:bf.sets.length+'-'+bf.gi,sv:bf.sv,rc:bf.rc,deuce:(bf.p[0]+bf.p[1])%2===0,tb:bf.tb,w:r.win,serve:Math.min(2,fc+1),ended:b.ended,how:r.how,ek:r.ek,who:r.who,shot:r.shot,net:!!r.net,hits:S.cands&&r.h&&r.h.length?r.h.length:null,dur:(r.l??r.e)-(r.f??r.s)});
   fc=0;
  }
  return out;
@@ -1553,24 +1566,26 @@ function stSections(P,me,T,whoLabel,player){
  const games={};for(const p of srv)if(!p.tb)(games[p.gk]=games[p.gk]||[]).push(p);
  const ends=srv.filter(p=>p.ended&&!p.tb),held=ends.filter(p=>p.w===T),heldIds=held.flatMap(p=>games[p.gk]||[p]);
  const NF={na:'폴트 표시가 없어요'};
- sec.push({h:'서브 · '+whoLabel,rows:[
-  hasF?pctM('첫 서브 들어감',srv,s1):{t:'첫 서브 들어감',v:'—',s:NF.na,ids:[],na:1},
-  pctM('첫 서브 득점',s1,won(s1)),
-  hasF?pctM('세컨 서브 득점',s2,won(s2),{na:'세컨 서브 없음'}):{t:'세컨 서브 득점',v:'—',s:NF.na,ids:[],na:1},
+ sec.push({h:'서브 · '+whoLabel,k:'serve',rows:[
+  hasF?pctM('첫 서브 성공률',srv,s1):{t:'첫 서브 성공률',v:'—',s:NF.na,ids:[],na:1},
+  pctM('첫 서브 승률',s1,won(s1)),
+  hasF?pctM('세컨 서브 승률',s2,won(s2),{na:'세컨 서브 없음'}):{t:'세컨 서브 승률',v:'—',s:NF.na,ids:[],na:1},
   cntM('에이스',srv.filter(p=>p.how==='A'&&p.w===T)),
   cntM('더블폴트',srv.filter(p=>p.how==='D'&&p.w!==T)),
-  ends.length?{t:'서비스 게임 지킴',v:`${held.length}/${ends.length}`,s:Math.round(held.length/ends.length*100)+'%',ids:heldIds.map(p=>p.id)}:{t:'서비스 게임 지킴',v:'—',s:'끝난 게임 없음',ids:[],na:1}],
+  ends.length?{t:'서브 게임 승리',v:`${held.length}/${ends.length}`,s:Math.round(held.length/ends.length*100)+'%',ids:heldIds.map(p=>p.id)}:{t:'서브 게임 승리',v:'—',s:'끝난 게임 없음',ids:[],na:1}],
   note:hasF?'폴트로 표시한 랠리 다음 포인트를 세컨 서브로 세요':'첫 서브 %는 직접 표시에서 [폴트]를 눌러야 계산돼요'});
  const rcv=P.filter(p=>p.rc&&me(p.rc)),rd=rcv.filter(p=>p.deuce),ra=rcv.filter(p=>!p.deuce);
- sec.push({h:'리턴',rows:dbl()?[pctM('듀스 쪽 리턴 득점',rd,won(rd),{na:player?'듀스 쪽 담당 아님':'해당 없음'}),pctM('애드 쪽 리턴 득점',ra,won(ra),{na:player?'애드 쪽 담당 아님':'해당 없음'})]:[pctM('리턴 득점',rcv,won(rcv))]});
+ sec.push({h:'리턴',k:'ret',rows:dbl()?[pctM('듀스 쪽 리턴 승률',rd,won(rd),{na:player?'듀스 쪽 담당 아님':'해당 없음'}),pctM('애드 쪽 리턴 승률',ra,won(ra),{na:player?'애드 쪽 담당 아님':'해당 없음'})]:[pctM('리턴 승률',rcv,won(rcv))]});
  const mine=P.filter(p=>p.who&&me(p.who)),W=mine.filter(p=>p.how==='W'),E=mine.filter(p=>p.how==='E'),N=mine.filter(p=>p.net);
- sec.push({h:'위너 · 에러',rows:[cntM('위너'+shotBrk(W),W),cntM('에러'+shotBrk(E),E),pctM('네트 대시 득점',N,won(N))],note:'누가·어떻게 태그를 고른 포인트만 세요. 샷 종류·네트 대시는 자세히 기록을 켰을 때만 있어요'});
+ const EU=E.filter(p=>p.ek==='U'),EF=E.filter(p=>p.ek==='F'),EN=E.filter(p=>!p.ek),hasUnk=P.some(p=>p.how==='E'&&!p.ek);
+ const FD=P.filter(p=>p.w===T&&p.how==='E'&&p.ek==='F'&&p.who&&p.who[0]!==T);
+ sec.push({h:'위너 · 에러',k:'we',rows:[cntM('위너'+shotBrk(W),W),cntM('범실'+shotBrk(EU),EU),cntM('강요 에러'+shotBrk(EF),EF),...(hasUnk?[cntM('에러 (종류 미입력)',EN)]:[]),cntM(player?'강요 에러 유도 (팀)':'강요 에러 유도',FD),pctM('네트 대시 승률',N,won(N))],note:'누가·어떻게 태그를 고른 포인트만 세요. 샷 종류·네트 대시는 자세히 기록을 켰을 때만 있어요'});
  const hasH=P.some(p=>p.hits!=null),isShort=p=>p.hits!=null?p.hits<=4:p.dur<=6,sh=P.filter(isShort),lg=P.filter(p=>!isShort(p));
- sec.push({h:'랠리 길이 · '+tn(T==='A'?0:1),rows:[pctM(hasH?'짧은 랠리 (4타 이내)':'짧은 랠리 (6초 이내)',sh,won(sh)),pctM(hasH?'긴 랠리 (5타 이상)':'긴 랠리 (6초 넘게)',lg,won(lg))],
+ sec.push({h:'랠리 길이 · '+tn(T==='A'?0:1),k:'len',rows:[pctM('짧은 랠리 승률',sh,won(sh)),pctM('긴 랠리 승률',lg,won(lg))],
   note:hasH?'소리 분석에서 센 타구 수로 나눠요':'소리 분석을 안 한 영상이라 랠리 길이(초)로 나눠요'});
  if(player&&dbl()){const by={};for(const p of srv)if(p.rc)(by[p.rc]=by[p.rc]||[]).push(p);
   const rows=Object.keys(by).sort().map(k=>pctM(`${svName(srv[0].sv)} 서브 → ${svName(k)}`,by[k],won(by[k])));
-  if(rows.length)sec.push({h:'서버 × 리시버 맞대결',rows})}
+  if(rows.length)sec.push({h:'서버 × 리시버 맞대결',k:'h2h',rows})}
  return sec;
 }
 function renderST(){
@@ -1593,7 +1608,7 @@ function renderST(){
   const cell=(m,side)=>{if(m.na||!m.ids.length)return`<button class="chip x" disabled>${esc(m.v)}</button>`;const lab=side+'|'+m.t,i=reg(m,side==='A'?tn(0):tn(1));
    return`<button class="${S.stCur&&S.stCur.key===lab?'on':''}" data-i="${i}" data-key="${esc(lab)}">${esc(m.v)}</button>`};
   const tot=[pctM('포인트 획득',P,pA),pctM('포인트 획득',P,pB)];
-  h+=`<div class="card"><div class="stc" style="padding-top:0"><span class="sub sm">항목</span><span class="sub sm" style="text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tn(0))}</span><span class="sub sm" style="text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tn(1))}</span></div>`
+  h+=`<div class="card"><div class="stc" style="padding-top:0"><span class="sub sm">항목<i class="qm" data-help="cmp">?</i></span><span class="sub sm" style="text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tn(0))}</span><span class="sub sm" style="text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(tn(1))}</span></div>`
    +`<div class="stc"><span class="n">포인트 획득</span>${cell(tot[0],'A')}${cell(tot[1],'B')}</div>`
    +A.map((sec,si)=>sec.rows.map((m,ri)=>`<div class="stc"><span class="n">${esc(m.t.replace(/ \(.*\)$/,''))}</span>${cell(m,'A')}${cell(B[si].rows[ri],'B')}</div>`).join('')).join('')+'</div>';
  }else{
@@ -1601,7 +1616,7 @@ function renderST(){
   const me=isP?x=>x===S.stWho:x=>x&&x[0]===T,label=isP?pn(S.stWho):tn(T==='A'?0:1);
   const secs=stSections(P,me,T,label,isP);
   if(!isP){const tw=P.filter(p=>p.w===T);h+=`<div class="card">${rowH(pctM('포인트 획득',P,tw),label)}</div>`}
-  h+=secs.map(sec=>`<div class="card"><div class="sth">${esc(sec.h)}</div>${sec.rows.map(m=>rowH(m,label)).join('')}${sec.note?`<div class="stn">${esc(sec.note)}</div>`:''}</div>`).join('');
+  h+=secs.map(sec=>`<div class="card"><div class="sth">${esc(sec.h)}<i class="qm" data-help="${sec.k}">?</i></div>${sec.rows.map(m=>rowH(m,label)).join('')}</div>`).join('');
  }
  body.innerHTML=h;stSelUI();
 }
@@ -1681,14 +1696,14 @@ function hlScore(F){
  }
  return M;
 }
-const HLK=[['sum','경기 요약'],['best','내 베스트'],['key','결정적 순간'],['err','연습용 에러']];
+const HLK=[['sum','경기 요약'],['best','내 베스트'],['key','결정적 순간'],['err','에러 모음']];
 function hlPick(){
  const F=hlFeat(),M=hlScore(F),k=S.hl.kind,who=S.hl.who;let L=[];
  if(k==='sum'){let tot=0;for(const f of[...F].sort((a,b)=>b.s-a.s)){const d=f.r.e-f.r.s;if(tot+d>S.hl.len&&L.length)continue;L.push(f);tot+=d;if(tot>=S.hl.len-3)break}}
  else if(k==='best')L=F.filter(f=>f.r.who===who&&(f.r.how==='W'||f.r.how==='A')||f.r.win===who[0]&&(f.imp||f.r.who===who&&f.r.net));
  else if(k==='key')L=F.filter(f=>f.imp);
- else{const o=Object.fromEntries(SHOT.map(([s],i)=>[s,i]));L=F.filter(f=>f.r.who===who&&(f.r.how==='E'||f.r.how==='D')).sort((a,b)=>(o[a.r.shot]??9)-(o[b.r.shot]??9)||a.r.s-b.r.s);
-  for(const f of L){const sh=SHOT.find(x=>x[0]===f.r.shot);f.why=[f.r.how==='D'?'더블폴트':(sh?sh[1]+' ':'')+'에러',...f.why.filter(w=>w==='★')]}}
+ else{const o=Object.fromEntries(SHOT.map(([s],i)=>[s,i])),g=r=>r.how==='D'||r.ek==='U'?0:r.ek==='F'?1:2;L=F.filter(f=>f.r.who===who&&(f.r.how==='E'||f.r.how==='D')).sort((a,b)=>g(a.r)-g(b.r)||(o[a.r.shot]??9)-(o[b.r.shot]??9)||a.r.s-b.r.s);
+  for(const f of L){const sh=SHOT.find(x=>x[0]===f.r.shot);f.why=[f.r.how==='D'?'더블폴트':(sh?sh[1]+' ':'')+(f.r.ek==='U'?'범실':f.r.ek==='F'?'강요 에러':'에러'),...f.why.filter(w=>w==='★')]}}
  if(k!=='err')L.sort((a,b)=>a.r.s-b.r.s);
  return{L,M,F};
 }
@@ -1704,7 +1719,7 @@ function renderHL(){
  const favN=F.filter(f=>f.r.fav).length;
  $('hlSub').textContent=M?`즐겨찾기 ${M.n}개로 내 취향 반영 중`:`즐겨찾기 ${favN}/8개 · 8개부터 내 취향 반영`;
  const tot=L.reduce((a,f)=>a+f.r.e-f.r.s,0);
- $('hlInfo').textContent=!F.length?'누가 땄는지 입력한 포인트가 있어야 만들 수 있어요':L.length?`고른 랠리 ${L.length}개 · ${tf(tot)} · ${S.hl.kind==='err'?'샷 종류순':'시간순'}`:
+ $('hlInfo').textContent=!F.length?'누가 땄는지 입력한 포인트가 있어야 만들 수 있어요':L.length?`고른 랠리 ${L.length}개 · ${tf(tot)} · ${S.hl.kind==='err'?'범실 → 강요 에러 순':'시간순'}`:
   S.hl.kind==='best'?'이 선수의 위너·에이스 태그나 중요 포인트가 없어요':S.hl.kind==='err'?'이 선수의 에러·더블폴트 태그가 없어요':'해당하는 랠리가 없어요';
  const show=S.hl.more?L:L.slice(0,4),sc=S.sc;
  $('hlList').innerHTML=show.map(f=>{const b=f.b,a=b.after,bf=b.before;
@@ -2221,7 +2236,7 @@ async function unpack(t){const z=new Blob([b64u.dec(t)]).stream().pipeThrough(ne
 const r2=v=>Math.round(v*100)/100;
 function shareData(yt){
  const R=live().map(r=>{const o={s:r2(r.s),e:r2(r.e)};if(r.f!=null)o.f=r2(r.f);if(r.l!=null)o.l=r2(r.l);
-  for(const k of['win','how','who','shot'])if(r[k])o[k]=r[k];if(r.amb)o.amb=1;if(r.net)o.net=1;if(r.fav)o.fav=1;if(r.cheer)o.cheer=r2(r.cheer);return o});
+  for(const k of['win','how','who','shot','ek'])if(r[k])o[k]=r[k];if(r.amb)o.amb=1;if(r.net)o.net=1;if(r.fav)o.fav=1;if(r.cheer)o.cheer=r2(r.cheer);return o});
  return{a:'rc',v:1,yt,n:baseName(),d:r2(S.dur),w:S.vw,h:S.vh,set:Object.fromEntries(BK_SET.map(k=>[k,S.set[k]])),rcv:S.meta.rcv||[],r:R};
 }
 function renderShare(){const c=$('shCard');c.hidden=!S.file||VIEW_RAW||!live().length;if(c.hidden)return;if(document.activeElement!==$('shYt'))$('shYt').value=S.meta.yt?'https://youtu.be/'+S.meta.yt:''}
@@ -2369,6 +2384,21 @@ $('mgList').onclick=async e=>{
  const r=B('[data-row]');if(!r)return;const id=r.dataset.row;mgOpen=mgOpen===id?null:id;renderMG();
  if(mgOpen)requestAnimationFrame(()=>{const el=document.querySelector(`[data-row="${CSS.escape(id)}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'})});
 };
+/* ---------- ? 도움말 팝업 ---------- */
+const WINF='승률은 그 상황에서 포인트를 딴 비율이에요. 복식은 팀 기준이라 파트너가 끝낸 포인트도 들어가요.';
+const HELP={
+ serve:['서브 항목',[['첫 서브 성공률','서브한 포인트 중 첫 서브가 들어간 비율이에요. 직접 표시에서 [폴트]를 눌러야 계산돼요.'],['첫 서브 승률','첫 서브가 들어간 포인트 중 딴 비율이에요.'],['세컨 서브 승률','세컨 서브 포인트 중 딴 비율이에요. 폴트 표시 다음 포인트를 세컨 서브로 보고, 더블폴트는 진 걸로 세요.'],['에이스 · 더블폴트','이 서버에게 태그한 개수예요.'],['서브 게임 승리','서브한 게임 중 이긴 게임이에요 (타이브레이크 제외). 누르면 그 게임의 포인트를 모두 보여줘요.']],WINF],
+ ret:['리턴 항목',[['듀스 쪽 · 애드 쪽 리턴 승률','그쪽에서 리시브한 포인트 중 딴 비율이에요. 포 자리는 듀스 쪽, 백 자리는 애드 쪽을 받아요.'],['리턴 승률 (단식)','리시브한 포인트 중 딴 비율이에요.']],WINF],
+ we:['위너 · 에러',[['위너','상대 라켓에 닿지 않고 끝난 샷이에요 (에이스 제외).'],['범실','여유와 자세가 있었는데 놓친 샷이에요. 언포스드 에러라고도 해요.'],['강요 에러','상대 공이 좋아서(쫓기거나 센 공) 놓친 샷이에요.'],['강요 에러 유도','상대가 강요 에러로 내준 포인트예요. 우리 공격으로 딴 포인트라 위너에 가까워요. 누가 몰아붙였는지는 몰라서 팀 기준이에요.'],['에러 (종류 미입력)','범실·강요 에러를 고르지 않은 에러예요. 결과 목록에서 나중에 고를 수 있어요.'],['네트 대시 승률','네트 대시한 포인트 중 딴 비율이에요.']],'누가·어떻게 태그를 고른 포인트만 세요. 샷 종류·네트 대시는 자세히 기록을 켰을 때만 있어요.'],
+ len:['랠리 길이',[['짧은 랠리 승률','짧게 끝난 랠리 중 딴 비율이에요. 소리 분석을 한 영상은 4타 이내, 아니면 6초 이내를 짧은 랠리로 봐요.'],['긴 랠리 승률','그보다 길게 이어진 랠리 중 딴 비율이에요.']],WINF],
+ h2h:['서버 × 리시버 맞대결',[['서버 → 리시버','이 서버가 그 리시버에게 서브한 포인트 중 서브 쪽이 딴 비율이에요.']],WINF],
+ cmp:['팀 비교',[['포인트 획득','전체 포인트 중 그 팀이 딴 비율이에요.'],['나머지 항목','팀 전체를 기준으로 한 같은 항목이에요. 각 카드의 ? 설명과 같아요.']],WINF],
+ how:['어떻게 끝났나요?',[['위너','상대 라켓에 닿지 않았어요.'],['범실','여유 있고 자세도 잡혔는데 놓쳤어요.'],['강요 에러','쫓기거나 센 공이라 놓쳤어요. 애매하면 강요 에러로 골라요.'],['에이스 · 더블폴트','서버가 자동으로 정해져요. 조건이 안 맞으면 흐리게 보여요.']],'[에러]를 누르면 범실·강요 에러를 고르는 줄이 나와요.'],
+ hl:['하이라이트 종류',[['경기 요약','중요 포인트·긴 랠리·위너·함성 등을 점수로 매겨 고른 길이(1·3·5분)만큼 모아요.'],['내 베스트','고른 선수의 위너·에이스와, 그 선수 팀이 딴 중요 포인트예요.'],['결정적 순간','세트·브레이크·노애드 결정 포인트, 게임 포인트 세이브예요.'],['에러 모음','고른 선수의 에러·더블폴트예요. 범실 → 강요 에러 → 종류 미입력 순, 그 안에서 샷 종류순이에요.']],'★ 즐겨찾기가 8개 넘으면 내 취향을 배워 경기 요약 점수에 반영해요.']
+};
+function openHelp(k){const h=HELP[k];if(!h)return;$('popT').textContent=h[0];$('popB').innerHTML=h[1].map(([a,b])=>`<div class="hp"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')+(h[2]?`<div class="hpf">${esc(h[2])}</div>`:'');$('pop').hidden=false}
+document.addEventListener('click',e=>{const q=e.target.closest('[data-help]');if(!q)return;e.stopPropagation();e.preventDefault();openHelp(q.dataset.help)},true);
+$('popOk').onclick=()=>{$('pop').hidden=true};$('pop').onclick=e=>{if(e.target.id==='pop')$('pop').hidden=true};
 /* ---------- 시작 ---------- */
 window.addEventListener('beforeunload',e=>{if(S.busy){e.preventDefault();e.returnValue=''}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

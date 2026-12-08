@@ -87,6 +87,12 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .hrow{display:flex;justify-content:space-between}
 .empty{text-align:center;color:var(--sub);padding:24px 0;font-size:14px}
 .out{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:6px;align-items:center;font-size:13px;margin-top:6px}
+.pnav{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px 44px;gap:6px}
+#pc{pointer-events:auto;touch-action:none}
+.prow{display:flex;gap:10px;align-items:stretch}#pMap{flex-shrink:0;border-radius:6px;width:84px;height:140px}
+.phit{background:var(--acb);color:var(--act);border-radius:8px;padding:6px 8px;font-size:13px;margin-bottom:6px}
+.ptl{position:relative;height:16px;background:var(--ln);border-radius:4px}.ptl i{position:absolute;top:4px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--ac)}.ptl b{position:absolute;top:-3px;width:2px;height:22px;background:#B8C96B}
+#pHand .chip{width:100%}
 .out span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.out.wk{grid-template-columns:minmax(0,1fr) 40px 56px 40px}
 .wkh{display:flex;align-items:center;gap:2px}.out button{height:32px;font-size:12px;padding:0}
 .qhd{display:grid;grid-template-columns:44px minmax(0,1fr) 52px;gap:8px;align-items:center;text-align:center;font-size:15px;font-weight:600;margin-bottom:10px}
@@ -308,6 +314,7 @@ body.view #hlPlay,body.view #stPlay{grid-column:1/-1}
  <div class="card" id="devCard" hidden>
   <div class="hrow"><b>개발자 도구</b><span class="sub sm" id="devN"></span></div>
   <div class="g2 mt"><button id="devImp">참여 파일 불러오기</button><button id="devExp">학습 데이터 내보내기</button></div>
+  <button class="wide mt" id="devPose">선수 인식 시험</button>
   <input type="file" id="devIn" accept=".json,application/json" hidden>
   <div id="devProg" class="mt" hidden><div class="sub sm" id="devProgT"></div><div class="bar"><i id="devProgB"></i></div></div>
   <div id="devOut"></div>
@@ -433,6 +440,22 @@ body.view #hlPlay,body.view #stPlay{grid-column:1/-1}
  </div>
 </section>
 
+<section class="scr" id="sp">
+ <div class="card">
+  <div class="qhd"><button id="pExit" aria-label="닫기">✕</button><div>선수 인식 시험<i class="qm" data-help="pose">?</i></div><button id="pRate"></button></div>
+  <div class="pnav"><button id="pCourt">코트 다시 맞추기</button><button id="pR"></button><button id="pPrev" aria-label="이전 랠리">‹</button><button id="pNext" aria-label="다음 랠리">›</button></div>
+  <div class="vwrap mt" id="pw"><canvas id="pc"></canvas></div>
+  <div class="sub sm mt" id="pHint"></div>
+  <div class="g2 mt" id="pCm" hidden><button id="pCmRe">다시 찍기</button><button class="primary" id="pCmOk">완료</button></div>
+  <div id="pProg" class="mt" hidden><div class="sub sm" id="pProgT"></div><div class="bar"><i id="pProgB"></i></div></div>
+  <div id="pIn"><div class="prow mt"><canvas id="pMap" width="84" height="140"></canvas><div class="grow" id="pTxt"></div></div>
+  <div class="ptl mt" id="pTl"></div>
+  <div class="sub sm mt" id="pTlT"></div></div>
+ </div>
+ <div class="card"><div class="hrow"><b>인식 품질</b><span class="sub sm">이 랠리</span></div><div class="g2 mt" id="pQ"></div></div>
+ <div class="card"><div class="hrow"><b>치는 손</b><span class="sub sm">포핸드·백핸드 구분</span></div><div class="g2 mt" id="pHand"></div></div>
+</section>
+
 <section class="scr" id="sm">
  <div class="card">
   <div class="qhd"><button id="mExit" aria-label="닫기">✕</button><div>직접 표시</div><button id="mRate"></button></div>
@@ -540,7 +563,7 @@ async function wake(){try{return await navigator.wakeLock.request('screen')}catc
 /* 직접 표시 기본화: 예전 여유값(3초/2초)은 1초로 */
 if(S.set.ver!==2){S.set.ver=2;S.set.pre=1;S.set.post=1;S.set.snap=0;st('set',S.set)}
 /* ---------- 화면 전환 ---------- */
-function show(n){S.step=n;if(n!=='q'&&n!=='m'){qv.pause();if(S.wl){S.wl.release().catch(()=>{});S.wl=null}}document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id==='s'+n));document.querySelectorAll('.steps:not(#vNav) button').forEach(b=>b.classList.toggle('on',+b.dataset.s===n));document.querySelector('.steps').hidden=n==='q'||n==='m';if(n!==2){pausePv();cmpV.pause()}if(n===3)renderEditor();else{$('ev').pause();hlV.pause()}if(n===4)renderST();else stV.pause();window.scrollTo(0,0)}
+function show(n){S.step=n;if(n!=='q'&&n!=='m'){qv.pause();if(S.wl){S.wl.release().catch(()=>{});S.wl=null}}document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id==='s'+n));document.querySelectorAll('.steps:not(#vNav) button').forEach(b=>b.classList.toggle('on',+b.dataset.s===n));document.querySelector('.steps').hidden=n==='q'||n==='m'||n==='p';if(n!=='p'&&pV)pV.pause();if(n!==2){pausePv();cmpV.pause()}if(n===3)renderEditor();else{$('ev').pause();hlV.pause()}if(n===4)renderST();else stV.pause();window.scrollTo(0,0)}
 document.querySelectorAll('.steps button').forEach(b=>b.onclick=()=>show(+b.dataset.s));
 
 /* ---------- 1. 설정 ---------- */
@@ -2689,6 +2712,203 @@ $('mgList').onclick=async e=>{
 };
 /* ---------- ? 도움말 팝업 ---------- */
 const WINF='승률은 그 상황에서 포인트를 딴 비율이에요. 복식은 팀 기준이라 파트너가 끝낸 포인트도 들어가요.';
+/* ---------- 선수 인식 시험 (개발자 모드): MediaPipe 자세 인식 + 코트 4점 + 서브 순간 이름 붙이기 + 복장 색 추적 ---------- */
+/* 코트 좌표: 가까운 쪽 베이스라인 y=0, 먼 쪽 y=23.77, 왼쪽 복식 사이드라인 x=0 (미터) */
+var pV=null;
+const MPV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',MPM='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+const CW=10.97,CL=23.77,NY=CL/2,SVL=6.40;
+let PL=null,PLp=null,P0=null;
+const PCN=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+const PC_STEP=['가까운 쪽 왼쪽','가까운 쪽 오른쪽','먼 쪽 오른쪽','먼 쪽 왼쪽'];
+function poseLM(){return PLp||(PLp=(async()=>{
+ const m=await import(MPV+'/vision_bundle.mjs'),fs=await m.FilesetResolver.forVisionTasks(MPV+'/wasm');
+ const mk=d=>m.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MPM,delegate:d},runningMode:'VIDEO',numPoses:6,minPoseDetectionConfidence:0.3,minPosePresenceConfidence:0.3,minTrackingConfidence:0.3});
+ try{PL=await mk('GPU')}catch(e){PL=await mk('CPU')}return PL})().catch(e=>{PLp=null;throw e}))}
+/* 4점 → 4점 사영 변환 */
+function homo(a,b){
+ const A=[],B=[];for(let i=0;i<4;i++){const[x,y]=a[i],[u,v]=b[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
+ for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[B[c],B[p]]=[B[p],B[c]];if(Math.abs(A[c][c])<1e-12)return null;
+  for(let r=0;r<8;r++){if(r===c)continue;const f=A[r][c]/A[c][c];if(!f)continue;for(let k=c;k<8;k++)A[r][k]-=f*A[c][k];B[r]-=f*B[c]}}
+ const h=B.map((v,i)=>v/A[i][i]);h.push(1);return h}
+const hp=(h,x,y)=>{const w=h[6]*x+h[7]*y+h[8];return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]};
+const CCOR=[[0,0],[CW,0],[CW,CL],[0,CL]];
+function pSetH(pts){P0.Hc=pts&&pts.length===4?homo(CCOR,pts):null;P0.Hi=pts&&pts.length===4?homo(pts,CCOR):null}
+const pKeys=()=>dbl()?['A1','A2','B1','B2']:['A','B'];
+const pHand=k=>(S.set.hand||{})[k]==='L'?'L':'R';
+/* 사람 하나: 발 위치(코트 좌표)·키·상체 색 */
+function pDet(lm,img){
+ const a=lm[27],b=lm[28],fx=(a.x+b.x)/2,fy=Math.max(a.y,b.y);let y0=1,y1=0;for(const p of lm){y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
+ const c=P0.Hi?hp(P0.Hi,fx,fy):[fx*CW,(1-fy)*CL];
+ return{lm,c,f:[fx,fy],bh:Math.max(0.02,y1-y0),col:img?pColor(lm,img):null}}
+function pColor(lm,img){
+ const xs=[lm[11].x,lm[12].x,lm[23].x,lm[24].x],x0=Math.min(...xs),x1=Math.max(...xs),ya=(lm[11].y+lm[12].y)/2,yb=(lm[23].y+lm[24].y)/2;
+ const W=img.width,H=img.height,ax=Math.round((x0+(x1-x0)*0.25)*W),bx=Math.round((x1-(x1-x0)*0.25)*W),ay=Math.round((ya+(yb-ya)*0.15)*H),by=Math.round((yb-(yb-ya)*0.15)*H);
+ let r=0,g=0,bl=0,n=0;for(let y=Math.max(0,ay);y<=Math.min(H-1,by);y++)for(let x=Math.max(0,ax);x<=Math.min(W-1,bx);x++){const i=(y*W+x)*4;r+=img.data[i];g+=img.data[i+1];bl+=img.data[i+2];n++}
+ return n?[r/n/255,g/n/255,bl/n/255]:null}
+const outD=d=>Math.hypot(Math.max(0,-d.c[0],d.c[0]-CW),Math.max(0,-d.c[1],d.c[1]-CL));
+const nearS=c=>c[1]<NY;
+/* 처음 N명이 잡힌 장면에서 이름 붙이기: 베이스라인 뒤에 가장 멀리 선 사람 = 서버(점수로 앎), 같은 쪽 남은 사람 = 파트너,
+   반대쪽은 듀스·애드 쪽(포인트 합 짝수면 듀스)에 선 사람 = 리시버. 점수를 모르면 위치 이름(가까운·먼) */
+function pInit(D,force){
+ const K=pKeys(),N=K.length;if(D.length<N&&!force)return false;
+ D=D.slice().sort((a,b)=>outD(a)-outD(b)).slice(0,N);
+ const b=(S.sc&&S.sc.res[P0.r.id]||{}).before,T=[];
+ const mk=(d,k,nm)=>({k,nm,team:k?k[0]:null,near:nearS(d.c),c:d.c,img:d.f,lm:d.lm,bh:d.bh,col:d.col,last:P0.mt,v:[],hl:[]});
+ if(b&&b.sv){
+  const bb=d=>Math.max(-d.c[1],d.c[1]-CL),sv=D.reduce((p,d)=>bb(d)>bb(p)?d:p,D[0]),near=nearS(sv.c);
+  const same=D.filter(d=>d!==sv&&nearS(d.c)===near),opp=D.filter(d=>nearS(d.c)!==near);
+  if(dbl()?(same.length===1&&opp.length===2):opp.length===1){
+   T.push(mk(sv,b.sv,svName(b.sv)));
+   const R=otherT(b.sv[0]);
+   if(dbl()){
+    T.push(mk(same[0],mate(b.sv),pn(mate(b.sv))));
+    const deuce=(b.p[0]+b.p[1])%2===0,oN=!near,onDeuce=d=>oN?d.c[0]>CW/2:d.c[0]<CW/2,far=d=>Math.abs(d.c[1]-NY);
+    let rv=opp.filter(d=>onDeuce(d)===deuce);rv=rv.length===1?rv[0]:opp.reduce((p,d)=>far(d)>far(p)?d:p,opp[0]);
+    const rk=b.rc||R+(deuce?'1':'2');T.push(mk(rv,rk,pn(rk)));const ok=mate(rk),od=opp.find(d=>d!==rv);T.push(mk(od,ok,pn(ok)));
+   }else T.push(mk(opp[0],R,svName(R)));
+   P0.tracks=T;P0.how='서브 위치로 이름을 붙였어요';return true;
+  }
+ }
+ const ns=D.filter(d=>nearS(d.c)).sort((a,b)=>a.c[0]-b.c[0]),fs=D.filter(d=>!nearS(d.c)).sort((a,b)=>a.c[0]-b.c[0]);
+ ns.forEach((d,i)=>T.push(mk(d,null,'가까운 '+(i+1))));fs.forEach((d,i)=>T.push(mk(d,null,'먼 '+(i+1))));
+ P0.tracks=T;P0.how=b&&b.sv?'서버를 못 찾아 위치로 이름을 붙였어요':'점수를 몰라 위치로 이름을 붙였어요';return true;
+}
+/* 추적: 코트 거리(m) + 상체 색 차이 + 네트를 넘으면 큰 벌점, 못 찾으면 8 */
+function pMatch(D){
+ const T=P0.tracks,as=new Array(T.length).fill(-1),used=new Array(D.length).fill(false);let best=as.slice(),bc=1e9;
+ const cost=(t,d)=>Math.hypot(t.c[0]-d.c[0],t.c[1]-d.c[1])+(t.col&&d.col?6*Math.hypot(t.col[0]-d.col[0],t.col[1]-d.col[1],t.col[2]-d.col[2]):0)+(t.near!==nearS(d.c)?30:0);
+ const rec=(i,s)=>{if(s>=bc)return;if(i===T.length){bc=s;best=as.slice();return}
+  for(let j=0;j<D.length;j++)if(!used[j]){used[j]=true;as[i]=j;rec(i+1,s+cost(T[i],D[j]));used[j]=false}
+  as[i]=-1;rec(i+1,s+8)};
+ rec(0,0);return best}
+/* 한 장면 처리: lms = 자세 결과(사람마다 33점), img = 색 샘플용 작은 그림 */
+function pStep(mt,lms,img){
+ const q=P0.q,D=lms.map(lm=>pDet(lm,img)).filter(d=>d.c[0]>-3&&d.c[0]<CW+3&&d.c[1]>-7&&d.c[1]<CL+7);
+ P0.mt=mt;P0.dets=D;q.fr++;
+ if(!P0.tracks.length&&!pInit(D,mt>P0.r.s+4&&D.length>0))return;
+ const as=pMatch(D),T=P0.tracks;let all=true;P0.seen=new Set();
+ T.forEach((t,i)=>{const j=as[i];if(j<0){all=false;return}const d=D[j];P0.seen.add(d);
+  const dt=mt-t.last;if(dt>0&&dt<0.5&&Math.hypot(t.c[0]-d.c[0],t.c[1]-d.c[1])>3)q.sw++;
+  const wi=pHand(t.k)==='L'?15:16,w=d.lm[wi];
+  if(t.lm&&dt>0&&dt<0.5){const w0=t.lm[wi];t.v.push([mt,Math.hypot(w.x-w0.x,w.y-w0.y)/d.bh/dt])}
+  t.v=t.v.filter(x=>x[0]>mt-2);t.hl.push([mt,d.lm,d.c]);t.hl=t.hl.filter(x=>x[0]>mt-1.5);
+  t.c=d.c;t.img=d.f;t.lm=d.lm;t.bh=d.bh;t.last=mt;if(d.col)t.col=t.col?t.col.map((v,k)=>v*0.9+d.col[k]*0.1):d.col;
+  if(Math.abs(t.c[1]-NY)<SVL)P0.net.add(t.nm)});
+ if(all)q.full++;
+ while(P0.hi<P0.hits.length&&mt>=P0.hits[P0.hi]+0.15){pHit(P0.hits[P0.hi],P0.hi);P0.hi++}
+}
+/* 타구음 순간에 손목이 가장 빨리 움직인 사람 = 친 사람 (직전과 같은 쪽이면 조금 깎음) */
+function pHit(t,i){
+ const q=P0.q;q.hits++;let best=null,bs=0;
+ for(const tr of P0.tracks){let m=0;for(const[x,v]of tr.v)if(x>=t-0.3&&x<=t+0.12)m=Math.max(m,v);const s=m*(P0.prev&&P0.prev.near===tr.near?0.7:1);if(s>bs){bs=s;best=tr}}
+ if(!best||bs<0.8){P0.res.push({t,nm:null});P0.last={t,nm:null};return}
+ q.found++;const h=best.hl.reduce((p,x)=>Math.abs(x[0]-t)<Math.abs(p[0]-t)?x:p,best.hl[0]||[t,best.lm,best.c]);
+ const shot=pShot(best,h[1],h[2],i),o={t,nm:best.nm,shot,tr:best};P0.res.push(o);P0.last=o;P0.prev=best}
+function pShot(tr,lm,c,i){
+ if(i===0)return'서브';if(!lm)return'';
+ const wi=pHand(tr.k)==='L'?15:16,w=lm[wi],L=lm[11],R=lm[12],mx=(L.x+R.x)/2,my=(L.y+R.y)/2;
+ let y0=1,y1=0;for(const p of lm){y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
+ if(w.y<lm[0].y-0.12*(y1-y0))return'스매시';
+ const pr=(w.x-mx)*(R.x-L.x)+(w.y-my)*(R.y-L.y),fh=pHand(tr.k)==='L'?pr<0:pr>0;
+ return(Math.abs(c[1]-NY)<SVL?(fh?'포 발리':'백 발리'):(fh?'포핸드':'백핸드'))}
+/* ---- 화면 ---- */
+function pOpen(){
+ if(!S.file||!S.url)return toast('먼저 영상을 선택해 주세요');const L=live();if(!L.length)return toast('랠리가 있어야 시험할 수 있어요');
+ if(!pV){pV=document.createElement('video');pV.playsInline=true;pV.preload='auto';pV.muted=false;$('pw').insertBefore(pV,$('pw').firstChild)}
+ if(pV.src!==S.url)pV.src=S.url;$('pw').style.aspectRatio=S.vw+'/'+S.vh;
+ S.set.prate=S.set.prate||0.5;S.set.hand=S.set.hand||{};
+ const r=L.find(x=>x.id===S.open)||L[0];
+ P0={r,cm:null,tracks:[],hits:[],hi:0,res:[],net:new Set(),q:{},mt:0,dets:[],labels:[],busy:false};
+ pSetH(S.meta.court);show('p');pHandUI();pRateUI();
+ if(!S.meta.court)pCourt();else pGo(r);
+ pLoad();
+}
+async function pLoad(){
+ if(PL)return;const pr=$('pProg');pr.hidden=false;$('pProgT').textContent='선수 인식 모델 내려받는 중 (처음 한 번 약 10MB)';$('pProgB').style.width='30%';
+ try{await poseLM();$('pProgB').style.width='100%';setTimeout(()=>pr.hidden=true,600);if(P0&&!P0.cm)pGo(P0.r)}
+ catch(e){console.error(e);pr.hidden=true;toast('선수 인식 모델을 불러오지 못했어요. 인터넷 연결을 확인해 주세요')}}
+function pCourt(){
+ pV.pause();P0.cm={pts:(S.meta.court||[]).map(p=>p.slice()),drag:-1};$('pCm').hidden=false;$('pIn').hidden=true;
+ const go=()=>{pV.currentTime=P0.r.s+0.5};if(pV.readyState)go();else pV.addEventListener('loadedmetadata',go,{once:true});pHint();pDraw()}
+function pHint(){const c=P0.cm;$('pHint').textContent=c?(c.pts.length<4?`${PC_STEP[c.pts.length]} 모서리(복식 바깥 선)를 탭해 주세요 (${c.pts.length+1}/4)`:'선이 맞으면 [완료]를 눌러요. 점을 끌어서 고칠 수 있어요'):(P0.how||'')}
+function pGo(r){
+ Object.assign(P0,{r,tracks:[],hi:0,res:[],net:new Set(),last:null,prev:null,how:'',q:{fr:0,full:0,sw:0,ms:0,n:0,hits:0,found:0,fix:0}});
+ const kinds=S.cands&&S.cands.n?classify(S.cands):null;
+ P0.hits=kinds?[...S.cands.t].map((t,i)=>kinds[i]?t:-1).filter(t=>t>=r.s&&t<=r.e):(r.h||[]).map(x=>x[0]).filter(t=>t>=r.s&&t<=r.e);
+ const L=live();$('pR').textContent=`#${L.indexOf(r)+1} 랠리`;
+ $('pTl').innerHTML=P0.hits.map(t=>`<i style="left:${((t-r.s)/(r.e-r.s)*100).toFixed(1)}%"></i>`).join('')+'<b id="pHd"></b>';
+ pHint();pQ();pTxt();
+ if(!PL)return;const go=()=>{pV.currentTime=r.s;pV.playbackRate=S.set.prate;pV.play().catch(()=>{});pLoop()};if(pV.readyState)go();else pV.addEventListener('loadedmetadata',go,{once:true})}
+let pRaf=0,pCv=null;
+function pLoop(){cancelAnimationFrame(pRaf);let lt=-1;
+ const f=()=>{if(S.step!=='p'||!P0)return;
+  const mt=pV.currentTime;if(mt>=P0.r.e&&!pV.paused){pV.pause();P0.q.done=1}
+  if(!P0.cm&&PL&&pV.readyState>=2&&Math.abs(mt-lt)>=0.1){
+   if(mt<lt){Object.assign(P0,{tracks:[],hi:P0.hits.findIndex(t=>t>=mt)<0?P0.hits.length:P0.hits.findIndex(t=>t>=mt),prev:null})}
+   lt=mt;const t0=performance.now();let res=null;try{res=PL.detectForVideo(pV,t0)}catch(e){console.error(e)}
+   if(!pCv){pCv=document.createElement('canvas')}const W=160,H=Math.round(160*S.vh/S.vw);pCv.width=W;pCv.height=H;const x=pCv.getContext('2d',{willReadFrequently:true});x.drawImage(pV,0,0,W,H);
+   pStep(mt,res&&res.landmarks||[],x.getImageData(0,0,W,H));P0.q.ms+=performance.now()-t0;P0.q.n++;
+   pDraw();pTxt();pQ()}
+  const hd=$('pHd');if(hd)hd.style.left=(Math.max(0,Math.min(1,(mt-P0.r.s)/(P0.r.e-P0.r.s)))*100).toFixed(1)+'%';
+  $('pTlT').textContent=`점 = 타구음 · ${tf(mt-P0.r.s)} / ${tf(P0.r.e-P0.r.s)}`;
+  pRaf=requestAnimationFrame(f)};
+ pRaf=requestAnimationFrame(f)}
+const TCOL={A:'#174A43',B:'#8A4B2A'};
+function pDraw(){
+ const cv=$('pc'),w=cv.clientWidth,h=cv.clientHeight,dp=window.devicePixelRatio||1;if(!w)return;cv.width=Math.round(w*dp);cv.height=Math.round(h*dp);
+ const x=cv.getContext('2d');x.scale(dp,dp);x.clearRect(0,0,w,h);const X=p=>[p[0]*w,p[1]*h];
+ const pts=P0.cm?P0.cm.pts:S.meta.court,Hc=P0.cm?(pts.length===4?homo(CCOR,pts):null):P0.Hc;
+ if(Hc){x.strokeStyle='rgba(232,239,233,.9)';x.lineWidth=1.5;const ln=(a,b)=>{const p=X(hp(Hc,...a)),q=X(hp(Hc,...b));x.beginPath();x.moveTo(...p);x.lineTo(...q);x.stroke()};
+  ln([0,0],[CW,0]);ln([CW,0],[CW,CL]);ln([CW,CL],[0,CL]);ln([0,CL],[0,0]);ln([1.37,0],[1.37,CL]);ln([CW-1.37,0],[CW-1.37,CL]);
+  ln([1.37,NY-SVL],[CW-1.37,NY-SVL]);ln([1.37,NY+SVL],[CW-1.37,NY+SVL]);ln([CW/2,NY-SVL],[CW/2,NY+SVL]);x.strokeStyle='#B8C96B';x.lineWidth=2.5;ln([-0.9,NY],[CW+0.9,NY])}
+ if(P0.cm){P0.cm.pts.forEach((p,i)=>{const[a,b]=X(p);x.fillStyle='#B8C96B';x.beginPath();x.arc(a,b,9,0,7);x.fill();x.fillStyle='#174A43';x.font='600 11px sans-serif';x.textAlign='center';x.fillText(i+1,a,b+4)});return}
+ P0.labels=[];const seen=P0.seen||new Set(),hot=P0.last&&P0.last.tr&&P0.mt-P0.last.t<0.7?P0.last.tr:null;
+ for(const d of P0.dets||[])if(!seen.has(d))pSk(x,d.lm,w,h,'rgba(200,205,200,.45)',1.5);
+ for(const t of P0.tracks){if(P0.mt-t.last>0.4||!t.lm)continue;pSk(x,t.lm,w,h,t===hot?'#ffd36b':'#fff',2.5);
+  x.font='12px sans-serif';const lw=Math.min(90,x.measureText(t.nm).width+30),[nx,ny]=X([t.lm[0].x,t.lm[0].y]),lx=nx-lw/2,ly=Math.max(0,ny-34);
+  x.fillStyle=t===hot?'#ffd36b':(TCOL[t.team]||'#5f6b66');x.beginPath();x.roundRect?x.roundRect(lx,ly,lw,18,4):x.rect(lx,ly,lw,18);x.fill();
+  if(t.col){x.fillStyle=`rgb(${t.col.map(v=>Math.round(v*255)).join(',')})`;x.beginPath();x.arc(lx+9,ly+9,4,0,7);x.fill()}
+  x.fillStyle=t===hot?'#3a2a00':'#fff';x.font='12px sans-serif';x.textAlign='left';x.fillText(t.nm,lx+17,ly+13,lw-20);P0.labels.push({t,x:lx,y:ly,w:lw,h:18})}
+ pMap()}
+function pSk(x,lm,w,h,col,lw){x.strokeStyle=col;x.lineWidth=lw;x.lineCap='round';for(const[a,b]of PCN){x.beginPath();x.moveTo(lm[a].x*w,lm[a].y*h);x.lineTo(lm[b].x*w,lm[b].y*h);x.stroke()}
+ x.fillStyle=col;x.beginPath();x.arc(lm[0].x*w,lm[0].y*h,3,0,7);x.fill()}
+function pMap(){
+ const cv=$('pMap'),x=cv.getContext('2d'),W=cv.width,H=cv.height,M=(c)=>[10+c[0]/CW*(W-20),8+(CL-c[1])/CL*(H-16)];x.clearRect(0,0,W,H);
+ x.fillStyle='#4f6a5f';x.fillRect(0,0,W,H);x.strokeStyle='#e8efe9';x.lineWidth=1;x.strokeRect(10,8,W-20,H-16);
+ x.lineWidth=.7;for(const y of[NY-SVL,NY+SVL]){const a=M([0,y]),b=M([CW,y]);x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke()}
+ x.strokeStyle='#B8C96B';x.lineWidth=2;{const a=M([0,NY]),b=M([CW,NY]);x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke()}
+ const hot=P0.last&&P0.last.tr&&P0.mt-P0.last.t<0.7?P0.last.tr:null;
+ for(const t of P0.tracks){const[a,b]=M([Math.max(-1,Math.min(CW+1,t.c[0])),Math.max(-2,Math.min(CL+2,t.c[1]))]);x.fillStyle=t.col?`rgb(${t.col.map(v=>Math.round(v*255)).join(',')})`:'#fff';x.beginPath();x.arc(a,b,t===hot?6:4.5,0,7);x.fill();x.strokeStyle=t===hot?'#ffd36b':(TCOL[t.team]||'#fff');x.lineWidth=2;x.stroke()}}
+function pTxt(){
+ const o=P0.last,n=[...P0.net];
+ $('pTxt').innerHTML=`<div class="phit">${o?(o.nm?`친 사람 <b>${esc(o.nm)}</b>${o.shot?' · '+esc(o.shot)+' 추정':''}`:'친 사람을 못 찾았어요'):(P0.hits.length?'타구음을 기다리는 중':'타구음 정보가 없어요')}</div>
+<div class="sub sm">네트 대시: ${n.length?esc(n.join(', ')):'없음'}</div><div class="sub sm">${PL?'이름표를 탭하면 같은 편끼리 바꿔요':'모델을 불러오는 중'}</div>`}
+function pQ(){const q=P0.q||{},N=pKeys().length,m=(l,v)=>`<div class="met"><span class="sub sm">${l}</span><b>${v}</b></div>`;
+ $('pQ').innerHTML=m(`${N===4?'네':'두'} 명 다 잡힘`,q.fr?Math.round(q.full/q.fr*100)+'%':'-')+m('이름 바뀜',(q.sw||0)+'번'+(q.fix?` · 고침 ${q.fix}`:''))+m('친 사람 찾음',q.hits?`${q.found} / ${q.hits}`:'-')+m('한 장 처리',q.n?Math.round(q.ms/q.n)+'ms':'-')}
+function pHandUI(){$('pHand').innerHTML=pKeys().map(k=>`<button class="chip" data-h="${k}">${esc(svName(k))} · ${pHand(k)==='L'?'왼손':'오른손'}</button>`).join('')}
+function pRateUI(){$('pRate').textContent=S.set.prate+'배'}
+$('pHand').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;S.set.hand[b.dataset.h]=pHand(b.dataset.h)==='L'?'R':'L';st('set',S.set);pHandUI()};
+$('pRate').onclick=()=>{const R=[0.25,0.5,1];S.set.prate=R[(R.indexOf(S.set.prate)+1)%R.length];st('set',S.set);pV.playbackRate=S.set.prate;pRateUI()};
+$('pExit').onclick=()=>{pV&&pV.pause();cancelAnimationFrame(pRaf);show(1);requestAnimationFrame(()=>$('devCard').scrollIntoView({block:'start'}))};
+$('pCourt').onclick=()=>pCourt();
+$('pR').onclick=()=>{if(P0.cm)return;pGo(P0.r)};
+const pMove=d=>{if(!P0||P0.cm)return;const L=live(),i=L.indexOf(P0.r),r=L[i+d];if(!r)return toast(d<0?'첫 랠리예요':'마지막 랠리예요');pGo(r)};
+$('pPrev').onclick=()=>pMove(-1);$('pNext').onclick=()=>pMove(1);
+$('pCmRe').onclick=()=>{P0.cm.pts=[];pHint();pDraw()};
+$('pCmOk').onclick=()=>{const p=P0.cm.pts;if(p.length<4)return toast('모서리 네 곳을 탭해 주세요');if(!homo(p,CCOR))return toast('네 점이 한 줄에 있어요. 다시 찍어 주세요');
+ S.meta.court=p.map(a=>[+a[0].toFixed(4),+a[1].toFixed(4)]);saveMeta();pSetH(S.meta.court);P0.cm=null;$('pCm').hidden=true;$('pIn').hidden=false;toast('코트를 맞췄어요');pGo(P0.r)};
+{const cv=$('pc');
+ const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,r]};
+ cv.onpointerdown=e=>{if(!P0)return;const[u,v,r]=pos(e);
+  if(P0.cm){const c=P0.cm,i=c.pts.findIndex(p=>Math.hypot((p[0]-u)*r.width,(p[1]-v)*r.height)<24);
+   if(i>=0){c.drag=i;cv.setPointerCapture(e.pointerId)}else if(c.pts.length<4){c.pts.push([u,v]);pHint()}pDraw();return}
+  const px=u*r.width,py=v*r.height,lb=P0.labels.find(l=>px>=l.x-6&&px<=l.x+l.w+6&&py>=l.y-6&&py<=l.y+l.h+6);
+  if(lb){const t=lb.t,o=P0.tracks.find(x=>x!==t&&x.near===t.near);if(!o)return;for(const k of['k','nm','team']){const z=t[k];t[k]=o[k];o[k]=z}P0.q.fix++;pDraw();pQ();toast(`${t.nm} ↔ ${o.nm}`);return}
+  if(pV.paused){if(pV.currentTime>=P0.r.e-0.1||pV.currentTime<P0.r.s)return pGo(P0.r);pV.play().catch(()=>{});pLoop()}else pV.pause()};
+ cv.onpointermove=e=>{const c=P0&&P0.cm;if(!c||c.drag<0)return;const[u,v]=pos(e);c.pts[c.drag]=[Math.max(0,Math.min(1,u)),Math.max(0,Math.min(1,v))];pDraw()};
+ cv.onpointerup=cv.onpointercancel=()=>{if(P0&&P0.cm)P0.cm.drag=-1}}
+$('devPose').onclick=pOpen;
+window.addEventListener('resize',()=>{if(S.step==='p'&&P0)pDraw()});
 const HELP={
  serve:['서브 항목',[['첫 서브 성공률','서브한 포인트 중 첫 서브가 들어간 비율이에요. 직접 표시에서 [폴트]를 눌러야 계산돼요.'],['첫 서브 승률','첫 서브가 들어간 포인트 중 딴 비율이에요.'],['세컨 서브 승률','세컨 서브 포인트 중 딴 비율이에요. 폴트 표시 다음 포인트를 세컨 서브로 보고, 더블폴트는 진 걸로 세요.'],['에이스 · 더블폴트','이 서버에게 태그한 개수예요.'],['서브 게임 승리','서브한 게임 중 이긴 게임이에요 (타이브레이크 제외). 누르면 그 게임의 포인트를 모두 보여줘요.']],WINF],
  ret:['리턴 항목',[['듀스 쪽 · 애드 쪽 리턴 승률','그쪽에서 리시브한 포인트 중 딴 비율이에요. 포 자리는 듀스 쪽, 백 자리는 애드 쪽을 받아요.'],['리턴 승률 (단식)','리시브한 포인트 중 딴 비율이에요.']],WINF],
@@ -2699,6 +2919,7 @@ const HELP={
  how:['어떻게 끝났나요?',[['위너','상대 라켓에 닿지 않았어요.'],['범실','여유 있고 자세도 잡혔는데 놓쳤어요.'],['강요 에러','쫓기거나 센 공이라 놓쳤어요. 애매하면 강요 에러로 골라요.'],['에이스 · 더블폴트','서버가 자동으로 정해져요. 조건이 안 맞으면 흐리게 보여요.']],'[에러]를 누르면 범실·강요 에러를 고르는 줄이 나와요.'],
  vmode:['보는 방법',[['원본 영상','유튜브에 올린 경기 전체를 그대로 봐요.'],['랠리만 보기','포인트 사이 쉬는 시간을 건너뛰고 랠리만 이어서 봐요. 이전·다음으로 랠리를 넘길 수 있어요.'],['골라 보기','결과·통계·하이라이트에서 원하는 장면만 골라 봐요.']]],
  rng:['경기 구간',[['왜','몸풀기나 경기 뒤에 친 공은 소리만으로 랠리와 구분하기 어려워요. 경기 구간을 정하면 그 밖에서 자동으로 찾은 랠리를 빼요.'],['정하는 법','결과 탭에서 첫 랠리를 펼쳐 [이 랠리부터 경기], 마지막 랠리를 펼쳐 [이 랠리까지 경기]를 눌러요. 다시 분석해도 구간은 그대로 적용돼요.'],['풀기','[풀기]를 누르면 구간 때문에 뺀 랠리를 되살려요. 직접 표시한 랠리는 건드리지 않아요.']]],
+ pose:['선수 인식 시험',[['코트 맞추기','복식 바깥 선의 네 모서리를 순서대로 탭해요. 영상마다 한 번만 하면 돼요.'],['이름 붙이기','랠리 첫 장면에서 베이스라인 뒤에 선 사람을 서버로 보고, 점수로 아는 서브 순서와 듀스·애드 쪽으로 네 명 이름을 정해요. 점수를 모르면 위치 이름(가까운·먼)을 써요.'],['추적','코트 위치와 상체 색으로 같은 사람을 이어 가요. 이름이 틀리면 이름표를 탭해 같은 편끼리 바꿔요.'],['친 사람','타구음 순간에 손목이 가장 빨리 움직인 사람이에요. 샷 종류는 치는 손 위치로 추정해요.']],'시험용이라 결과는 저장하지 않아요 (코트 모서리와 치는 손만 저장).'],
  weak:['놓쳤을 수도 있는 구간',[['무엇','소리 모델이 랠리일 수도 있다고 본 구간이에요. 확신이 부족해서 랠리 목록에는 넣지 않았어요.'],['확인하는 법','▶로 보고 랠리면 [살리기], 아니면 ✕를 눌러요. 빠른 확인에서도 자동 랠리를 다 본 뒤 이어서 보여 줘요.']]],
  fixlog:['자동 결과 수정',[['지움','자동으로 찾았지만 랠리가 아니라서 지운 수예요 (경기 구간 밖은 빼고 세요).'],['살림','놓친 후보에서 랠리로 살린 수예요.'],['추가 · 경계','직접 추가한 랠리 수와, 시작·끝을 옮긴 자동 랠리 수예요.'],['정답','빠른 확인을 끝까지 마치고 놓친 후보도 다 보면, 확인한 자동 랠리도 학습 정답으로 써요.']]],
  fix:['점수 맞추기',[['언제','실제 경기에서 선수들이 점수를 헷갈려 다른 점수로 이어서 친 경우에 써요.'],['어떻게','이 랠리 시작 전 게임·포인트를 정하면 이 랠리부터 그 점수로 이어서 계산해요. 앞 랠리 결과는 그대로예요.'],['통계','누가 몇 포인트를 땄는지는 그대로라 승률 같은 통계는 바뀌지 않아요.']]],

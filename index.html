@@ -107,6 +107,15 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .lrow{display:flex;align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--ln);font-size:14px}
 .sw{position:relative;width:44px;height:24px;flex-shrink:0}.sw input{opacity:0;width:0;height:0;position:absolute}.sw i{position:absolute;inset:0;border-radius:12px;background:var(--ln);transition:.15s}.sw i:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}.sw input:checked+i{background:var(--ac)}.sw input:checked+i:after{left:23px}
 .sv{color:var(--wt);font-weight:600}
+.mrc{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding:2px 0 4px;scrollbar-width:none}.mrc::-webkit-scrollbar{display:none}
+.mrc button{flex:none;max-width:120px;height:30px;padding:0 10px;font-size:12px;border-radius:99px;border:0;box-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--bg);color:var(--sub)}
+.mrc .ra{background:var(--ob);color:var(--ot)}.mrc .rb{background:var(--bb);color:var(--bt)}.mrc .rf{background:var(--wb);color:var(--wt)}.mrc .on{box-shadow:inset 0 0 0 2px var(--ac)}
+.mark.on{box-shadow:inset 0 0 0 2.5px var(--ac)!important}
+.fxe{background:var(--bg);border-radius:12px;padding:10px}.fxl{font-size:12px;color:var(--sub);margin:8px 0 4px}
+.fxs{background:#fff;border-radius:10px;padding:6px 8px;min-width:0}.fxs>span,.fxp>span{display:block;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fxs>div{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px}.fxs button{width:36px;height:32px;padding:0;font-size:18px}.fxs b{font-size:18px;color:var(--ac)}
+.fxp{margin-top:6px}.fxp .g4 .chip{width:100%}
+.fxo{display:flex;align-items:center;gap:8px}.fxo>div{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fxo button{height:32px;font-size:12px;padding:0 10px;flex:none}
 .mbd{background:var(--bg);border-radius:8px;padding:8px 10px;margin-top:8px}
 .mbh{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--sub);margin-bottom:2px}.mbh span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mbh span:last-child{flex-shrink:0}
 .mbh .bad{color:var(--bt)}
@@ -427,6 +436,8 @@ body.view #hlPlay,body.view #stPlay{grid-column:1/-1}
   <div class="vwrap" id="mw"><div class="fastov" id="mFast" hidden></div></div>
   <div class="tl" id="mTl"></div>
   <div class="mbd" id="mBoard"></div>
+  <div class="mrc" id="mRc"></div>
+  <div class="card mt" id="mEd" hidden style="margin-bottom:0"></div>
   <div class="mu sm mt" id="mInfo"></div>
   <div id="mGuard" class="mt" hidden><div class="wbox" style="cursor:default" id="mGdT"></div><div class="g2"><button id="mGdY"></button><button id="mGdN">그대로 두기</button></div></div>
   <button class="mark wide mt" id="mBtn"></button>
@@ -854,12 +865,14 @@ function scoreRun(){
  const res={},s={g:[0,0],p:[0,0],tb:false,sets:[],gi:0};let stop=false,n=0;
  for(const r of live()){
   if(r.win==='X'){res[r.id]={x:1};continue}
+  if(r.fix&&!stop&&Array.isArray(r.fix.g)&&Array.isArray(r.fix.p)){const f=r.fix,d=(f.g[0]+f.g[1])-(s.g[0]+s.g[1]);s.g=[+f.g[0],+f.g[1]];s.p=[+f.p[0],+f.p[1]];s.gi=Math.max(0,(s.gi||0)+d);s.tb=s.g[0]===6&&s.g[1]===6}
   if(r.win==='F'||r.win==='L'){res[r.id]={fl:1,lt:r.win==='L',before:stop?null:snap(s)};continue}
   n++;
   if(stop||!r.win){res[r.id]={wait:stop,before:stop?null:snap(s)};stop=true;continue}
   const before=snap(s),w=r.win==='A'?0:1,ended=point(s,w);
   res[r.id]={before,after:snap(s),ended,w};
  }
+ for(const r of live())if(r.fix&&res[r.id])res[r.id].fx=1;
  return{res,s,done:!stop&&n>0,entered:live().filter(r=>r.win==='A'||r.win==='B').length,total:n};
 }
 function pl(s){
@@ -871,7 +884,7 @@ function pl(s){
 const pts=s=>pl(s).join('-');
 const isFL=r=>r.win==='F'||r.win==='L';
 function scoreText(sr){
- if(!sr)return'';if(sr.x)return'포인트 아님 (제외)';if(sr.fl){const k=sr.lt?'렛':'폴트';return sr.before?`${k} · ${pts(sr.before)} 그대로`:k}if(sr.wait)return'이전 포인트 입력 후 계산';
+ if(!sr)return'';if(sr.fx&&!sr.fxIn){return'점수 맞춤 · '+scoreText({...sr,fxIn:1})}if(sr.x)return'포인트 아님 (제외)';if(sr.fl){const k=sr.lt?'렛':'폴트';return sr.before?`${k} · ${pts(sr.before)} 그대로`:k}if(sr.wait)return'이전 포인트 입력 후 계산';
  const b=sr.before,g=`게임 ${b.g[0]}-${b.g[1]}${b.tb?' · 타이브레이크':''}${b.sv?' · 서브 '+svName(b.sv):''} · `;
  if(!sr.after)return g+pts(b);
  if(sr.ended)return g+pts(b)+` → ${tn(sr.w)} ${sr.ended==='set'?'세트':'게임'}`;
@@ -966,6 +979,7 @@ ${r.win!=='X'?`<p class="q">이 포인트는 누가 땄나요?</p>
 <div class="mu sm mt">누르면 다음 랠리가 자동으로 열리고 재생돼요</div>`:''}
 ${tagHTML(r,'<p class="q">어떻게 끝났나요? (선택)</p>')}
 <div class="g3 mt"><button data-a="fl" data-v="F">${r.win==='F'?'폴트 해제':'폴트'}</button><button data-a="fl" data-v="L">${r.win==='L'?'렛 해제':'렛'}</button><button data-a="x">${r.win==='X'?'포인트로 되돌리기':'포인트 아님'}</button></div>
+${r.win!=='X'?`<div class="mt">${fixHTML(r)}</div>`:''}
 <div class="g2 mt"><button data-a="fav">${r.fav?'★ 즐겨찾기 해제':'☆ 즐겨찾기'}</button><button data-a="sel">${r.sel?'✓ 내보내기 포함':'내보내기 제외됨'}</button></div>
 <button class="wide mt" data-a="edit">편집 →</button></div>`:''}</div>`}).join(''):'<div class="empty">해당하는 랠리가 없어요</div>';
  if(S.open){const w=$('pvw'),r=S.rallies.find(x=>x.id===S.open);if(w&&r){w.insertBefore(pv,w.firstChild);if(pv.src!==S.url)pv.src=S.url;pvSeg={s:r.s,e:r.e};
@@ -1181,6 +1195,71 @@ $('mw').addEventListener('click',()=>{if(!mk||!mk.rp)return;const ov=$('mFast');
 $('mAuto').onclick=()=>{S.set.mauto=S.set.mauto?0:1;st('set',S.set);renderMark();toast(S.set.mauto?'끝을 누르면 3초 다시 보기를 자동으로 보여줘요':'자동 다시 보기를 껐어요')};
 /* 재생 중 매 프레임 다시 그려도 버튼이 바뀌지 않게 (탭이 끊기지 않도록) */
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
+/* ---------- 점수 맞추기: 실제 경기에서 점수가 헷갈렸을 때 이 랠리 시작 전 점수를 직접 정함 (통계는 그대로) ---------- */
+let fxD=null;
+function fixHTML(r){
+ const W=`<div data-fxid="${r.id}">`;
+ if(!fxD||fxD.id!==r.id){
+  if(r.fix)return W+`<div class="fxo"><div>점수 맞춤 · 게임 ${r.fix.g[0]}-${r.fix.g[1]} · ${pts({p:r.fix.p,tb:r.fix.g[0]===6&&r.fix.g[1]===6})}</div><button data-fx="edit">고치기</button><button data-fx="clear">풀기</button></div></div>`;
+  return W+`<button class="wide" data-fx="edit">이 포인트 전 점수 맞추기<i class="qm" data-help="fix">?</i></button></div>`}
+ const{g,p}=fxD,tb=g[0]===6&&g[1]===6;
+ const stp=(k,i,v)=>`<div class="fxs"><span>${esc(tn(i))}</span><div><button data-fx="${k}" data-i="${i}" data-d="-1">−</button><b>${v}</b><button data-fx="${k}" data-i="${i}" data-d="1">+</button></div></div>`;
+ return W+`<div class="fxe"><div class="tgh"><span>#${num(r)} 시작 전 점수</span></div>
+<div class="fxl">게임</div><div class="g2">${stp('g',0,g[0])}${stp('g',1,g[1])}</div>
+<div class="fxl">${tb?'타이브레이크 포인트':'포인트'}</div>${tb?`<div class="g2">${stp('tp',0,p[0])}${stp('tp',1,p[1])}</div>`:
+ [0,1].map(i=>`<div class="fxp"><span>${esc(tn(i))}</span><div class="g4">${['0','15','30','40'].map((t,k)=>`<button class="chip${p[i]===k?' on':''}" data-fx="p" data-i="${i}" data-v="${k}">${t}</button>`).join('')}</div></div>`).join('')}
+<div class="g2 mt"><button data-fx="cancel">취소</button><button class="primary" data-fx="ok">이 점수로 맞추기</button></div></div></div>`;
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('.qm'))return;const b=e.target.closest('[data-fx]');if(!b||VIEW_RAW)return;const w=b.closest('[data-fxid]');if(!w)return;
+ e.stopPropagation();const r=S.rallies.find(x=>x.id===w.dataset.fxid);if(!r)return;const k=b.dataset.fx,i=+b.dataset.i;
+ if(k==='edit'){const sr=S.sc&&S.sc.res[r.id],bf=r.fix||sr&&sr.before||{g:[0,0],p:[0,0]};fxD={id:r.id,g:[...bf.g],p:[...bf.p]};if(!(fxD.g[0]===6&&fxD.g[1]===6))fxD.p=fxD.p.map(x=>Math.min(3,x))}
+ else if(k==='g'&&fxD){fxD.g[i]=Math.max(0,Math.min(7,fxD.g[i]+ +b.dataset.d));if(!(fxD.g[0]===6&&fxD.g[1]===6))fxD.p=fxD.p.map(x=>Math.min(3,x))}
+ else if(k==='tp'&&fxD)fxD.p[i]=Math.max(0,Math.min(30,fxD.p[i]+ +b.dataset.d));
+ else if(k==='p'&&fxD)fxD.p[i]=+b.dataset.v;
+ else if(k==='cancel')fxD=null;
+ else if(k==='ok'&&fxD){r.fix={g:[...fxD.g],p:[...fxD.p]};fxD=null;save();toast(`#${num(r)}부터 이 점수로 이어서 계산해요`)}
+ else if(k==='clear'){delete r.fix;fxD=null;save();toast('점수 맞춤을 풀었어요')}
+ renderAll();if(S.step==='m'&&mk)renderMark();
+ requestAnimationFrame(()=>{const x=document.querySelector(`[data-fxid="${r.id}"]`);if(x&&x.offsetParent)x.scrollIntoView({behavior:'smooth',block:'nearest'})});
+},true);
+/* ---------- 직접 표시 중 앞 랠리 고치기: 최근 랠리 칩 → 결과·태그·점수 맞추기 ---------- */
+function rcLab(r){return r.win==='A'?tn(0):r.win==='B'?tn(1):r.win==='F'?'폴트':r.win==='L'?'렛':r.win==='X'?'제외':r.amb?'애매':'미입력'}
+function renderRc(){
+ const box=$('mRc'),L=live(),ed=mk.ed&&mk.ed.id;
+ const h=L.map(r=>`<button data-rc="${r.id}" class="${r.win==='A'?'ra':r.win==='B'?'rb':isFL(r)?'rf':''}${ed===r.id?' on':''}">#${num(r)} ${r.fix?'⟳ ':''}${esc(rcLab(r))}</button>`).join('');
+ const n=L.length,grew=box._n!==n;box._n=n;setH(box,h);box.hidden=!n;
+ if(grew&&!ed)box.scrollLeft=box.scrollWidth;
+}
+$('mRc').onclick=e=>{const b=e.target.closest('[data-rc]');if(!b||!mk||mGd)return;
+ if(mk.pend)return toast('지금 랠리 결과부터 골라 주세요');
+ const id=b.dataset.rc;if(mk.ed&&mk.ed.id===id){edDone();return}
+ if(mk.rp)rpStop(false);
+ if(!mk.ed)mk.ed={back:qv.currentTime,was:!qv.paused&&!mk.hold};
+ mk.ed.id=id;mk.ed.see=false;fxD=null;qv.pause();qv.playbackRate=S.set.mrate;renderMark();
+ requestAnimationFrame(()=>{b.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});$('mEd').scrollIntoView({behavior:'smooth',block:'nearest'})});
+};
+function renderEd(){
+ const box=$('mEd'),r=mk.ed&&S.rallies.find(x=>x.id===mk.ed.id&&!x.del);
+ if(!r){box.hidden=true;if(mk.ed)mk.ed=null;return}
+ const on=v=>(v==='?'?(!r.win&&r.amb):r.win===v)?' on':'';
+ setH(box,`<div class="tgh"><span>#${num(r)} 결과 고치기 · ${tf(r.f??r.s)}</span><button class="primary" data-ed="done" style="height:30px;font-size:12px;padding:0 14px">완료</button></div>
+<button class="wide mt" data-ed="see">${mk.ed.see?'❚❚ 멈춤':'↺ 이 장면 보기'}</button>
+<div class="g2 mt"><button class="mark sc wa${on('A')}" data-ew="A">${esc(tn(0))}</button><button class="mark sc wb${on('B')}" data-ew="B">${esc(tn(1))}</button></div>
+<div class="g2 mt"><button class="mark sm2 wf${on('F')}" data-ew="F">폴트</button><button class="mark sm2 wf${on('L')}" data-ew="L">렛</button><button class="mark sm2 wn${on('?')}" data-ew="?">애매</button><button class="mark sm2 wn${on('X')}" data-ew="X">점수 없음</button></div>
+${tagHTML(r,'<div class="tgsep"></div>')}${r.win!=='X'?`<div class="mt">${fixHTML(r)}</div>`:''}`);
+ box.hidden=false;
+}
+$('mEd').onclick=e=>{
+ if(!mk||!mk.ed)return;const r=S.rallies.find(x=>x.id===mk.ed.id);if(!r)return;
+ const d=e.target.closest('[data-ed]'),w=e.target.closest('[data-ew]'),t=e.target.closest('[data-tg]');
+ if(d&&d.dataset.ed==='done'){edDone();return}
+ if(d&&d.dataset.ed==='see'){if(mk.ed.see){mk.ed.see=false;qv.pause()}else{mk.ed.see=true;qv.playbackRate=1;mkSeek(r.s);qv.play().catch(()=>{})}renderMark();return}
+ if(w){const v=w.dataset.ew;if(v==='?'){r.win=null;r.amb=true;r.review=true}else{r.win=v;r.amb=false}fixTag(r);if(r.win==='X'){delete r.fix;fxD=null}save();renderAll();renderMark();toast(`#${num(r)} 결과: ${resTxt(r)}`);return}
+ if(t){if(applyTag(r,t.dataset.tg,t.dataset.v)){renderList();renderMark()}}
+};
+function edDone(){if(!mk||!mk.ed)return;const E=mk.ed;mk.ed=null;fxD=null;qv.pause();qv.playbackRate=S.set.mrate;mkSeek(E.back);renderAll();renderMark();if(E.was)qv.play().catch(()=>{})}
+qv.addEventListener('timeupdate',()=>{if(S.step!=='m'||!mk||!mk.ed||!mk.ed.see)return;const r=S.rallies.find(x=>x.id===mk.ed.id);if(r&&qv.currentTime>=r.e){qv.pause();mk.ed.see=false;renderMark()}});
 /* 결과 직후 태그 줄: 안 눌러도 재생은 계속, 다음 시작 표시를 누르면 닫힘 */
 function renderTag(pr){
  const box=$('mTag'),r=!pr&&!mGd&&mk.tag&&S.rallies.find(x=>x.id===mk.tag&&!x.del);
@@ -1286,7 +1365,7 @@ function renderBoard(pr){
  if(!s){s=sc.s;miss=L.find(r=>!r.win&&(!pr||r.id!==pr.id))}
  if(!s){$('mBoard').innerHTML='';return}
  const sv=srvOf(s),p=pl(s),sets=s.sets.map((x,i)=>`${i+1}세트 ${x[0]}-${x[1]} · `).join('');
- const nx=pr?`#${num(pr)} 결과 입력`:`다음 #${L.length+1}`;
+ const nx=pr?(mk&&mk.ed&&mk.ed.id===pr.id?`#${num(pr)} 시작 전`:`#${num(pr)} 결과 입력`):`다음 #${L.length+1}`;
  const head=miss&&miss!==pr?`<span class="bad">#${num(miss)} 결과 미입력 · 그 전까지 점수</span>`:`<span>${sets}${s.sets.length+1}세트 · 게임 ${s.g[0]}-${s.g[1]}${s.tb?' · 타이브레이크':''}</span>`;
  $('mBoard').innerHTML=`<div class="mbh">${head}<span>${nx}</span></div>`+[0,1].map(i=>`<div class="mbr"><div class="n">${teamHTML(i,sv)}</div><b>${s.g[i]}</b><b class="pt">${p[i]}</b></div>`).join('');
 }
@@ -1300,11 +1379,11 @@ function renderMark(light){
  $('mTl').innerHTML=h;
  $('mInfo').textContent=`표시한 랠리 ${live().length}개 · ${tf(qv.currentTime)} / ${tf(S.dur)}`+(mk.start!=null?` · ${tf(mk.start.t)}부터 표시 중`:'');
  const b=$('mBtn');b.textContent=mk.start==null?'랠리 시작 표시':'랠리 끝 표시';b.classList.toggle('end',mk.start!=null);
- const pr=mk.pend&&S.rallies.find(x=>x.id===mk.pend.id);b.hidden=!!pr||!!mGd||!!mk.hold;$('mWin').hidden=!pr||!!mGd;
- const rp=$('mRp'),rpw=rp.hidden;rp.hidden=!mk.hold||!!mGd;$('mAuto').textContent='끝 누르면 자동 다시 보기: '+(S.set.mauto?'켬':'끔');
+ const pr=mk.pend&&S.rallies.find(x=>x.id===mk.pend.id),ED=!!mk.ed;b.hidden=!!pr||!!mGd||!!mk.hold||ED;$('mWin').hidden=!pr||!!mGd;
+ const rp=$('mRp'),rpw=rp.hidden;rp.hidden=!mk.hold||!!mGd||ED;$('mNav').hidden=ED;$('mAuto').textContent='끝 누르면 자동 다시 보기: '+(S.set.mauto?'켬':'끔');
  if(rpw&&!rp.hidden)requestAnimationFrame(()=>rp.scrollIntoView({behavior:'smooth',block:'nearest'}));
  if(pr){$('mInfo').textContent=`#${num(pr)} ${tf(pr.s)} ~ ${tf(pr.e)} · 누가 땄나요?`;$('mSA').textContent=tn(0);$('mSB').textContent=tn(1)}
- renderBoard(pr);renderTag(pr);
+ renderRc();renderEd();const er=ED&&mk.ed&&S.rallies.find(x=>x.id===mk.ed.id);renderBoard(pr||er||null);if(ED)$('mTag').hidden=true;else renderTag(pr);
  $('mRate').textContent=S.set.mrate+'배';
  $('mHelp').textContent=(S.set.snap&&S.cands?'표시한 지점은 가까운 타구음에 맞춰요. ':'탭이 늦는 만큼 자동으로 앞당겨 계산해요. ')+`앞뒤로 ${S.set.pre}초·${S.set.post}초 여유를 줘요.`;
 }
@@ -1312,7 +1391,7 @@ $('mExit').onclick=()=>{
  if(!mk)return;
  if(mk.pend){const r=S.rallies.find(x=>x.id===mk.pend.id);if(r&&!confirm(`#${num(r)} 누가 땄는지 아직 안 골랐어요. 결과 미입력으로 두고 나갈까요?`))return}
  if(mk.start!=null&&!confirm('끝을 표시하지 않은 랠리가 있어요. 버리고 나갈까요?'))return;
- if(mk.rp)rpStop(false);mk=null;mGd=null;$('mGuard').hidden=true;qv.pause();show(2);makeThumbs()};
+ if(mk.rp)rpStop(false);mk=null;mGd=null;fxD=null;$('mGuard').hidden=true;$('mEd').hidden=true;qv.pause();show(2);makeThumbs()};
 
 /* ---------- 결과 백업 ---------- */
 function bkFile(){
@@ -2282,14 +2361,14 @@ $('mDate').onchange=()=>{const v=$('mDate').value;if(!S.key)return;if(v)S.meta.d
 const T10=v=>Math.round(v*10);
 function enc2(o){
  let p=0;const R=o.r.map(r=>{const s=T10(r.s),a=[s-p,T10(r.e)-s,r.f!=null?T10(r.f)-s:null,r.l!=null?T10(r.l)-s:null,
-  [r.win||'',r.how||'',r.who||'',r.shot||'',r.ek||'',(r.amb?'a':'')+(r.net?'n':'')+(r.fav?'f':'')].join('.').replace(/\.+$/,''),r.cheer!=null?T10(r.cheer)-s:null];
+  [r.win||'',r.how||'',r.who||'',r.shot||'',r.ek||'',(r.amb?'a':'')+(r.net?'n':'')+(r.fav?'f':'')].join('.').replace(/\.+$/,''),r.cheer!=null?T10(r.cheer)-s:null,r.fix?[...r.fix.g,...r.fix.p].join('.'):null];
   p=s;while(a.length>2&&(a[a.length-1]==null||a[a.length-1]===''))a.pop();return a});
  return['rc2',o.yt,o.n,o.dt||'',T10(o.d),o.w,o.h,o.set,o.rcv,R];
 }
 function dec2(A){
  const[,yt,n,dt,d,w,h,set,rcv,R]=A;let p=0;
  return{a:'rc',v:2,yt,n,dt,d:d/10,w,h,set,rcv,r:(R||[]).map(a=>{const s=p+a[0];p=s;const o={s:s/10,e:(s+a[1])/10};
-  if(a[2]!=null)o.f=(s+a[2])/10;if(a[3]!=null)o.l=(s+a[3])/10;if(a[5]!=null)o.cheer=(s+a[5])/10;
+  if(a[2]!=null)o.f=(s+a[2])/10;if(a[3]!=null)o.l=(s+a[3])/10;if(a[5]!=null)o.cheer=(s+a[5])/10;if(a[6]){const q=String(a[6]).split('.').map(Number);if(q.length===4)o.fix={g:[q[0],q[1]],p:[q[2],q[3]]}}
   const[win,how,who,shot,ek,fl]=String(a[4]||'').split('.');if(win)o.win=win;if(how)o.how=how;if(who)o.who=who;if(shot)o.shot=shot;if(ek)o.ek=ek;
   if(fl){if(fl.includes('a'))o.amb=1;if(fl.includes('n'))o.net=1;if(fl.includes('f'))o.fav=1}return o})};
 }
@@ -2303,7 +2382,7 @@ const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0
 function shareScore(){try{const s=scoreRun().s,P=s.sets.map(x=>x[0]+'-'+x[1]);if(s.g[0]||s.g[1])P.push(s.g[0]+'-'+s.g[1]);return P.join(' ')}catch(_){return''}}
 function shareData(yt){
  const R=live().map(r=>{const o={s:r2(r.s),e:r2(r.e)};if(r.f!=null)o.f=r2(r.f);if(r.l!=null)o.l=r2(r.l);
-  for(const k of['win','how','who','shot','ek'])if(r[k])o[k]=r[k];if(r.amb)o.amb=1;if(r.net)o.net=1;if(r.fav)o.fav=1;if(r.cheer)o.cheer=r2(r.cheer);return o});
+  for(const k of['win','how','who','shot','ek'])if(r[k])o[k]=r[k];if(r.amb)o.amb=1;if(r.net)o.net=1;if(r.fav)o.fav=1;if(r.cheer)o.cheer=r2(r.cheer);if(r.fix)o.fix=r.fix;return o});
  return{a:'rc',v:1,yt,n:baseName(),dt:mDate(),d:r2(S.dur),w:S.vw,h:S.vh,set:Object.fromEntries(BK_SET.map(k=>[k,S.set[k]])),rcv:S.meta.rcv||[],r:R};
 }
 function renderShare(){const c=$('shCard');c.hidden=!S.file||VIEW_RAW||!live().length;if(c.hidden)return;$('shShort').checked=!!S.exp.short;if(document.activeElement!==$('shYt'))$('shYt').value=S.meta.yt?'https://youtu.be/'+S.meta.yt:''}
@@ -2526,6 +2605,7 @@ const HELP={
  cmp:['팀 비교',[['포인트 획득','전체 포인트 중 그 팀이 딴 비율이에요.'],['나머지 항목','팀 전체를 기준으로 한 같은 항목이에요. 각 카드의 ? 설명과 같아요.']],WINF],
  how:['어떻게 끝났나요?',[['위너','상대 라켓에 닿지 않았어요.'],['범실','여유 있고 자세도 잡혔는데 놓쳤어요.'],['강요 에러','쫓기거나 센 공이라 놓쳤어요. 애매하면 강요 에러로 골라요.'],['에이스 · 더블폴트','서버가 자동으로 정해져요. 조건이 안 맞으면 흐리게 보여요.']],'[에러]를 누르면 범실·강요 에러를 고르는 줄이 나와요.'],
  vmode:['보는 방법',[['원본 영상','유튜브에 올린 경기 전체를 그대로 봐요.'],['랠리만 보기','포인트 사이 쉬는 시간을 건너뛰고 랠리만 이어서 봐요. 이전·다음으로 랠리를 넘길 수 있어요.'],['골라 보기','결과·통계·하이라이트에서 원하는 장면만 골라 봐요.']]],
+ fix:['점수 맞추기',[['언제','실제 경기에서 선수들이 점수를 헷갈려 다른 점수로 이어서 친 경우에 써요.'],['어떻게','이 랠리 시작 전 게임·포인트를 정하면 이 랠리부터 그 점수로 이어서 계산해요. 앞 랠리 결과는 그대로예요.'],['통계','누가 몇 포인트를 땄는지는 그대로라 승률 같은 통계는 바뀌지 않아요.']]],
  short:['짧은 주소',[['켬','무료 단축 서비스(is.gd)로 is.gd/… 같은 짧은 주소를 만들어 보내요. 결과가 그대로면 만든 주소를 다시 써요.'],['알아 둘 점','단축 서비스에 링크 전체(선수 이름·결과)가 남아요. 원하지 않으면 끄고 긴 링크로 보내세요.'],['안 될 때','인터넷이 안 되거나 결과가 아주 많으면 긴 링크로 대신 보내요.']]],
  hl:['하이라이트 종류',[['경기 요약','중요 포인트·긴 랠리·위너·함성 등을 점수로 매겨 고른 길이(1·3·5분)만큼 모아요.'],['내 베스트','고른 선수의 위너·에이스와, 그 선수 팀이 딴 중요 포인트예요.'],['결정적 순간','세트·브레이크·노애드 결정 포인트, 게임 포인트 세이브예요.'],['에러 모음','고른 선수의 에러·더블폴트예요. 범실 → 강요 에러 → 종류 미입력 순, 그 안에서 샷 종류순이에요.']],'★ 즐겨찾기가 8개 넘으면 내 취향을 배워 경기 요약 점수에 반영해요.']
 };

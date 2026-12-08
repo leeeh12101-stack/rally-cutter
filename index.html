@@ -224,7 +224,6 @@ input[type=range]{width:100%;accent-color:var(--ac)}
  <div class="card">
   <div class="frow"><span>대상</span><div class="g2" id="xTarget"></div></div>
   <div class="frow"><span>순서</span><div class="g2" id="xOrder"></div></div>
-  <div class="frow"><span>랠리 간격</span><div class="g2" id="xGap"></div></div>
   <div class="frow"><span>점수판 자막</span><div class="g2" id="xBoard"></div></div>
   <div class="frow"><span>화질</span><div class="g2" id="xQ"></div></div>
   <div class="mu sm" id="xEst"></div>
@@ -272,7 +271,7 @@ const LS='rallyCutter.';
 const DEV=(()=>{try{const q=new URLSearchParams(location.search);if(q.has('dev')){if(q.get('dev')==='0')localStorage.removeItem(LS+'dev');else localStorage.setItem(LS+'dev','1');history.replaceState(null,'',location.pathname)}return localStorage.getItem(LS+'dev')==='1'}catch(e){return false}})();
 const CORE='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/';
 const DEF={ver:2,amode:'model',place:'in',qrate:2,mrate:2,snap:0,sens:3,minHits:2,pre:1,post:1,gap:3,voice:2,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:'',fmt:'d',pA1:'우리1',pA2:'우리2',pB1:'상대1',pB2:'상대2',sv1:'A1',sv2:'B1'};
-const DEFX={target:'sel',order:'time',gap:0.5,board:true,q:1080};
+const DEFX={target:'sel',order:'time',board:true,q:1080};
 const ld=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem(LS+k)||'{}'))}catch(e){return Object.assign({},d)}};
 const st=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
 const S={file:null,url:null,dur:0,vw:16,vh:9,key:null,set:ld('set',DEF),exp:ld('exp',DEFX),rallies:[],cands:null,filter:'all',open:null,edit:0,showDel:false,busy:false,sc:null,win:null};
@@ -1258,23 +1257,23 @@ function drawBoard(x,W,H,s){
 }
 
 /* ---------- 내보내기 ---------- */
-const XO={target:[['sel','선택'],['fav','즐겨찾기']],order:[['time','시간순'],['long','긴 랠리순']],gap:[[0,'없음'],[0.5,'0.5초']],board:[[true,'켜기'],[false,'끄기']],q:[[720,'720p 빠름'],[1080,'1080p']]};
-const XID={target:'xTarget',order:'xOrder',gap:'xGap',board:'xBoard',q:'xQ'};
+const XO={target:[['sel','선택'],['fav','즐겨찾기']],order:[['time','시간순'],['long','긴 랠리순']],board:[[true,'켜기'],[false,'끄기']],q:[[720,'720p 빠름'],[1080,'1080p']]};
+const XID={target:'xTarget',order:'xOrder',board:'xBoard',q:'xQ'};
 function xList(){
  let L=live().filter(r=>S.exp.target==='fav'?r.fav:r.sel);
  if(S.exp.order==='long')L=[...L].sort((a,b)=>b.hits-a.hits);
  return L;
 }
-const fastMode=()=>!S.exp.board&&!S.exp.gap;
+const fastMode=()=>!S.exp.board;
 function renderExport(){
  const L=live();
  for(const k in XO)$(XID[k]).innerHTML=XO[k].map(([v,t])=>{
   let lbl=t;if(k==='target')lbl+=` ${L.filter(r=>v==='fav'?r.fav:r.sel).length}개`;
   return`<button class="chip ${S.exp[k]===v?'on':''}" data-k="${k}" data-v="${v}">${lbl}</button>`}).join('');
- const xs=xList(),tot=xs.reduce((a,r)=>a+r.e-r.s,0)+(S.exp.gap*Math.max(0,xs.length-1));
- $('xEst').textContent=!xs.length?'내보낼 랠리가 없어요':fastMode()?`총 ${tf(tot)} · 원본 화질 그대로 빠르게 잘라요 (화질 설정은 쓰지 않아요)`:`총 ${tf(tot)} · 자막과 간격을 넣으려고 재생하면서 녹화해요. 약 ${Math.max(1,Math.round(tot/60))}분 걸리고, 그동안 화면을 켜 두세요`;
+ const xs=xList(),tot=xs.reduce((a,r)=>a+r.e-r.s,0);
+ $('xEst').textContent=!xs.length?'내보낼 랠리가 없어요':fastMode()?`총 ${tf(tot)} · 원본 화질 그대로 빠르게 잘라요 (화질 설정은 쓰지 않아요)`:`총 ${tf(tot)} · 자막을 넣으려고 재생하면서 녹화해요. 약 ${Math.max(1,Math.round(tot/60))}분 걸리고, 그동안 화면을 켜 두세요`;
 }
-for(const k in XID)$(XID[k]).onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const raw=b.dataset.v;S.exp[k]=k==='board'?raw==='true':(k==='gap'||k==='q')?+raw:raw;st('exp',S.exp);renderExport();if(S.step===3){const r=curEd();if(r)drawPreviewBoard(r)}};
+for(const k in XID)$(XID[k]).onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const raw=b.dataset.v;S.exp[k]=k==='board'?raw==='true':k==='q'?+raw:raw;st('exp',S.exp);renderExport();if(S.step===3){const r=curEd();if(r)drawPreviewBoard(r)}};
 function xprog(t,p){$('xProg').hidden=false;$('xProgT').textContent=t+(p!=null?` ${Math.round(p*100)}%`:'');$('xProgB').style.width=Math.round((p||0)*100)+'%'}
 $('xMerge').onclick=()=>doExport(true);
 $('xEach').onclick=()=>doExport(false);
@@ -1328,6 +1327,19 @@ async function ffExport(L,merge){
  if(parts.length>1)toast(`용량이 커서 ${parts.length}개 파일로 나눴어요`);
 }
 async function recExport(L,merge,ac){
+ // 녹화 파일은 조각난 mp4라 갤러리·공유에서 길이가 잘못 보임 → 끝나고 ffmpeg로 다시 포장(무재인코딩, faststart)
+ let ff=null;try{ff=await engine(p=>xprog('준비 중',p*0.05))}catch(e){console.warn(e)}
+ const fix=async(blob,k,n)=>{
+  if(!ff||blob.size>900e6)return blob;
+  try{
+   if(n>1)xprog(`정리 중 ${k+1}/${n}`,0.97*(k+1)/n);else xprog('파일 정리 중',0.98);
+   const e2=ext,mp=await ff.call({t:'mount',file:new File([blob],'rec.'+e2,{type:blob.type})}),out='/fix.'+e2;
+   const a=await ff.call({t:'exec',args:['-i',mp.name,'-map','0','-c','copy',...(e2==='mp4'?['-movflags','+faststart']:[]),out]});
+   if(a.ret!==0){await ff.call({t:'rm',p:out});return blob}
+   const d=(await ff.call({t:'read',p:out})).data;await ff.call({t:'rm',p:out});
+   return d.length>1000?new Blob([d],{type:blob.type}):blob;
+  }catch(e){console.warn(e);return blob}
+ };
  const v=document.createElement('video');v.playsInline=true;v.preload='auto';v.src=S.url;
  if(!await once(v,'loadedmetadata',15000))throw new Error('영상을 열지 못했어요');
  const vw=v.videoWidth,vh=v.videoHeight,q=Math.min(S.exp.q,Math.min(vw,vh));
@@ -1336,14 +1348,14 @@ async function recExport(L,merge,ac){
  const src=ac.createMediaElementSource(v),dst=ac.createMediaStreamDestination();src.connect(dst);
  const stream=new MediaStream([...c.captureStream(30).getVideoTracks(),...dst.stream.getAudioTracks()]);
  const mime=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m));
- if(!mime)throw new Error('이 기기에서는 녹화를 지원하지 않아요. 자막과 간격을 끄면 저장할 수 있어요');
+ if(!mime)throw new Error('이 기기에서는 녹화를 지원하지 않아요. 자막을 끄면 저장할 수 있어요');
  const ext=mime.startsWith('video/mp4')?'mp4':'webm',type=mime.split(';')[0],base=baseName();
  let mode='black',board=null,run=true;
  const loop=()=>{if(!run)return;if(mode==='video'){x.drawImage(v,0,0,W,H);if(board)drawBoard(x,W,H,board)}else{x.fillStyle='#000';x.fillRect(0,0,W,H)}requestAnimationFrame(loop)};loop();
  let rec,chunks;
  const start=()=>{chunks=[];rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:H>=1080||W>=1080?8e6:5e6});rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.start(1000);rec.pause()};
  const stop=()=>new Promise(res=>{rec.onstop=()=>res(new Blob(chunks,{type}));if(rec.state==='paused')rec.resume();rec.stop()});
- const total=L.reduce((a,r)=>a+r.e-r.s,0)+(merge?S.exp.gap*(L.length-1):0);let doneT=0;
+ const total=L.reduce((a,r)=>a+r.e-r.s,0);let doneT=0;
  const onHide=()=>{if(document.hidden)toast('화면을 끄거나 앱을 벗어나면 녹화가 멈춰요')};document.addEventListener('visibilitychange',onHide);
  try{
   start();
@@ -1352,12 +1364,11 @@ async function recExport(L,merge,ac){
    if(rec.state==='recording')rec.pause();
    v.currentTime=r.s;await once(v,'seeked',8000);mode='video';x.drawImage(v,0,0,W,H);if(board)drawBoard(x,W,H,board);
    await sleep(60);rec.resume();await v.play();
-   await new Promise(res=>{const chk=()=>{xprog(`녹화 중 ${i+1}/${L.length}`,Math.min(1,(doneT+Math.max(0,v.currentTime-r.s))/total));if(v.currentTime>=r.e||v.ended)return res();requestAnimationFrame(chk)};chk()});
+   await new Promise(res=>{const chk=()=>{xprog(`녹화 중 ${i+1}/${L.length}`,0.97*Math.min(1,(doneT+Math.max(0,v.currentTime-r.s))/total));if(v.currentTime>=r.e||v.ended)return res();requestAnimationFrame(chk)};chk()});
    v.pause();doneT+=r.e-r.s;
-   if(merge){if(S.exp.gap>0&&i<L.length-1){mode='black';await sleep(S.exp.gap*1000);doneT+=S.exp.gap}}
-   else{rec.pause();addOut(await stop(),`${base} 랠리 ${num(r)}.${ext}`);if(i<L.length-1)start()}
+   if(!merge){rec.pause();addOut(await fix(await stop(),i,L.length),`${base} 랠리 ${num(r)}.${ext}`);if(i<L.length-1)start()}
   }
-  if(merge)addOut(await stop(),`${base} 랠리 모음.${ext}`);
+  if(merge)addOut(await fix(await stop()),`${base} 랠리 모음.${ext}`);
  }finally{run=false;document.removeEventListener('visibilitychange',onHide);try{src.disconnect()}catch(e){}v.pause();v.removeAttribute('src');v.load()}
 }
 

@@ -182,6 +182,12 @@ body.view #hlPlay,body.view #stPlay{grid-column:1/-1}
 .vban span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vban button{height:30px;font-size:12px;box-shadow:none;background:#fff;border:0;flex:none}
 #shYt{margin-top:2px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--ln)}
+.mrow:first-child{border-top:0}
+.mrow .nm{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .ds{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .bt{display:flex;gap:6px}.mrow .bt button{width:64px;height:34px;padding:0 6px;font-size:13px}
+.mgh{font-size:12px;color:var(--sub);margin:12px 0 2px;font-weight:600}
 </style>
 </head>
 <body>
@@ -190,6 +196,11 @@ body.view #hlPlay,body.view #stPlay{grid-column:1/-1}
 <div class="vban" id="vBan" hidden><span id="vBanT"></span><button id="vHome">내 앱으로</button></div>
 <div class="card" id="vWho" hidden><b id="vWhoT"></b><div class="sub sm" style="margin:4px 0 10px">나를 고르면 통계와 하이라이트가 내 기준으로 열려요.</div><div class="g4" id="vWhoSel"></div><button class="wide mt" id="vWhoSkip">그냥 볼게요</button></div>
 <section class="scr" id="s1">
+ <div class="card" id="mgCard" hidden>
+  <div class="hrow"><b style="font-size:15px">내 경기</b><span class="mu sm">새로고침해도 여기서 다시 열어요</span></div>
+  <div id="mgList" class="mt"></div>
+  <button class="fold wide" id="mgMore" hidden></button>
+ </div>
  <div class="card">
   <div class="vrow"><img class="th" id="fth" alt=""><div class="grow"><div id="fname">영상을 선택해 주세요</div><div class="sub sm" id="fmeta">휴대폰에 있는 경기 영상</div></div><button id="fpick">영상 선택</button><input type="file" id="finput" accept="video/*" hidden></div>
   <div id="viWrap" hidden><button class="fold wide" id="viBtn" style="text-align:left"></button>
@@ -390,7 +401,7 @@ const CORE='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/';
 const DEF={ver:2,amode:'model',place:'in',qrate:2,mrate:2,snap:0,sens:3,minHits:2,pre:1,post:1,gap:3,voice:2,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:'',fmt:'d',pA1:'우리1',pA2:'우리2',pB1:'상대1',pB2:'상대2',sv1:'A1',sv2:'B1',detail:0,mauto:0};
 const DEFX={target:'sel',order:'time',board:true,q:1080};
 const ld=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem(LS+k)||'{}'))}catch(e){return Object.assign({},d)}};
-const VIEW_RAW=location.hash.startsWith('#v=')?location.hash.slice(3):null;let VIEW=null;
+const VIEW_RAW=location.hash.startsWith('#v=')?location.hash.slice(3).split('&')[0]:null,VIEW_ME=/&me$/.test(location.hash);let VIEW=null;
 const st=(k,v)=>{if(VIEW_RAW)return;try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}};
 const S={file:null,url:null,dur:0,vw:16,vh:9,key:null,set:ld('set',DEF),exp:ld('exp',DEFX),rallies:[],meta:{vi:{},rcv:[]},cands:null,filter:'all',open:null,edit:0,showDel:false,busy:false,sc:null,win:null};
 const once=(el,ev,ms)=>new Promise(res=>{let t;const f=()=>{clearTimeout(t);res(true)};el.addEventListener(ev,f,{once:true});if(ms)t=setTimeout(()=>{el.removeEventListener(ev,f);res(false)},ms)});
@@ -429,7 +440,9 @@ function teamHTML(i,sv){
 const num=r=>live().indexOf(r)+1;
 const baseName=()=>(S.file?S.file.name.replace(/\.[^.]+$/,''):'경기').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'경기';
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
-function save(){if(S.key)st('r:'+S.key,S.rallies.map(({th,...r})=>r))}
+function save(){if(!S.key)return;st('r:'+S.key,S.rallies.map(({th,...r})=>r));
+ try{const sc=scoreRun(),L=live(),sets=sc.s.sets.map(x=>x.join('-'));if(sc.s.g[0]||sc.s.g[1])sets.push(sc.s.g.join('-'));
+  st('i:'+S.key,{n:S.file?S.file.name:'',t:Date.now(),a:tn(0),b:tn(1),c:L.length,sc:sets.join(' '),open:L.some(r=>!r.win),d:S.dur,w:S.vw,h:S.vh,set:Object.fromEntries(BK_SET.map(k=>[k,S.set[k]]))})}catch(_){}}
 /* 영상별 정보: vi 장소·바닥·카메라·옆 코트, rcv 세트별 팀마다 듀스 쪽 리시버 */
 function saveMeta(){if(S.key)st('m:'+S.key,S.meta)}
 const loadMeta=k=>{try{const m=JSON.parse(localStorage.getItem(LS+'m:'+k)||'{}');return{vi:m.vi||{},rcv:Array.isArray(m.rcv)?m.rcv:[]}}catch(e){return{vi:{},rcv:[]}}};
@@ -510,10 +523,15 @@ async function setFile(f){
  v.removeAttribute('src');v.load();
  for(const id of['evw'])$(id).style.aspectRatio=S.vw+'/'+S.vh;
  $('ev').src=S.url;
- const saved=localStorage.getItem(LS+'r:'+S.key);
+ let saved=localStorage.getItem(LS+'r:'+S.key);
+ /* 같은 이름·크기인데 수정 시각만 다른 경우(복사·기기 이동)도 같은 영상으로 보고 결과를 옮겨 옴 */
+ let alt=null;
+ if(!saved){const pre=LS+'r:'+f.name+'|'+f.size+'|';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(pre)){alt=k.slice((LS+'r:').length);break}}
+  if(alt){saved=localStorage.getItem(LS+'r:'+alt);for(const p of['r:','m:','i:']){const v=localStorage.getItem(LS+p+alt);if(v!=null){localStorage.setItem(LS+p+S.key,v);localStorage.removeItem(LS+p+alt)}}}}
+ if(S.want&&S.want!==S.key&&S.want!==alt)toast(`고른 영상이 '${S.want.split('|')[0]}'이 아니에요`);S.want=null;
  S.rallies=saved?JSON.parse(saved):[];
  S.meta=loadMeta(S.key);if(S.meta.vi.place){S.set.place=S.meta.vi.place;st('set',S.set);placeUI()}$('vi').hidden=true;viUI();
- S.cands=await idb.get('c2:'+S.key)||await idb.get('c:'+S.key);S.cmpSig=null;
+ S.cands=await idb.get('c2:'+S.key)||await idb.get('c:'+S.key)||(alt?await idb.get('c2:'+alt)||await idb.get('c:'+alt):null);if(alt&&S.cands)idb.put('c2:'+S.key,S.cands);S.cmpSig=null;
  $('recalc').hidden=!S.cands;
  renderAll();if(DEV)lrnUI();
  if(saved){toast('이전 분석 결과를 불러왔어요');makeThumbs()}
@@ -813,7 +831,7 @@ pv.ontimeupdate=()=>{if(pvSeg&&pv.currentTime>=pvSeg.e)pv.pause()};
 pv.onclick=()=>{if(pv.paused){if(pvSeg&&(pv.currentTime>=pvSeg.e||pv.currentTime<pvSeg.s))pv.currentTime=pvSeg.s;pv.play()}else pv.pause()};
 function pausePv(){pv.pause()}
 
-function renderAll(){S.sc=scoreRun();if(S.step===4)renderST();renderQc();$('bkCard').hidden=!S.file;$('bkLearnBox').hidden=!S.file||truthOf().filter(t=>!t.fault).length<3;lvUI();renderCmpCard();renderStats();renderTimeline();renderFilters();renderWarns();renderList();renderExport();renderShare();if(S.step===3)renderEditor()}
+function renderAll(){S.sc=scoreRun();if(S.step===4)renderST();renderQc();$('bkCard').hidden=!S.file;$('bkLearnBox').hidden=!S.file||truthOf().filter(t=>!t.fault).length<3;lvUI();renderCmpCard();renderStats();renderTimeline();renderFilters();renderWarns();renderList();renderExport();renderShare();renderMG();if(S.step===3)renderEditor()}
 function renderStats(){
  const L=live(),sc=S.sc;$('mCount').textContent=L.length+'개';
  const s=sc.s;$('mScore').textContent=`${s.g[0]} : ${s.g[1]}`;
@@ -1888,7 +1906,7 @@ function pipEnd(){
 $('xPip').onclick=async()=>{try{if(!PIP.v)return;if(document.pictureInPictureElement)await document.exitPictureInPicture();else{await PIP.v.play();await PIP.v.requestPictureInPicture()}}catch(e){console.warn(e);toast('이 기기에서는 작은 창을 띄울 수 없어요')}};
 function addOut(blob,name){
  outs.push({blob,name});saveBlob(blob,name);
- $('xOut').innerHTML=outs.map((o,i)=>`<div class="out"><span>${esc(o.name)} · ${(o.blob.size/1e6).toFixed(0)}MB</span><button data-dl="${i}">저장</button><button data-sh="${i}">공유</button></div>`).join('');
+ $('xOut').innerHTML=outs.map((o,i)=>`<div class="out"><span>${esc(o.name)} · ${(o.blob.size/1e6).toFixed(0)}MB</span><button data-dl="${i}">저장</button><button data-sh="${i}">공유</button></div>`).join('')+'<div class="mu sm mt">만든 영상은 폰의 다운로드 폴더에 저장돼요. 새로고침하면 이 목록만 사라져요.</div>';
 }
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 $('xOut').onclick=async e=>{
@@ -2247,6 +2265,7 @@ async function viewInit(){
  S.hl.kind='best';
  document.querySelector('.steps button[data-s="3"]').textContent='하이라이트';
  document.title=(d.n||'경기')+' · 받은 결과';
+ if(!VIEW_ME)try{const G=gotList().filter(x=>x.raw!==VIEW_RAW);G.unshift({raw:VIEW_RAW,n:d.n||'경기',t:Date.now(),a:tn(0),b:tn(1)});localStorage.setItem(LS+'got',JSON.stringify(G.slice(0,30)))}catch(_){}
  $('vBanT').textContent='보기 전용 · '+tn(0)+' vs '+tn(1);$('vBan').hidden=false;
  $('vHome').onclick=()=>location.replace(location.pathname);
  const K=whoKeys();$('vWhoT').textContent='나는 누구예요?';
@@ -2257,6 +2276,44 @@ async function viewInit(){
  $('vWho').hidden=false;
  renderAll();show(4);
 }
+/* ---------- 내 경기: 저장된 결과 목록 (영상 다시 고르기 · 유튜브로 바로 · 받은 링크) ---------- */
+const gotList=()=>{try{const a=JSON.parse(localStorage.getItem(LS+'got')||'[]');return Array.isArray(a)?a:[]}catch(_){return[]}};
+const md=t=>{const d=new Date(t);return(d.getMonth()+1)+'/'+d.getDate()};
+const jget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(LS+k)||'null');return v==null?d:v}catch(_){return d}};
+function myMatches(){
+ const out=[],P=LS+'r:';
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith(P))continue;const key=k.slice(P.length);
+  const R=jget('r:'+key,[]),L=Array.isArray(R)?R.filter(r=>r&&!r.del):[];if(!L.length)continue;
+  const inf=jget('i:'+key,null),m=jget('m:'+key,{}),parts=key.split('|');
+  out.push({key,name:parts[0],t:inf&&inf.t||+parts[2]||0,inf,c:L.length,yt:m&&m.yt||null})}
+ return out.sort((a,b)=>b.t-a.t);
+}
+let mgAll=false;
+function renderMG(){
+ const c=$('mgCard');if(VIEW_RAW){c.hidden=true;return}
+ const M=myMatches(),G=gotList(),N=M.length+G.length;c.hidden=!N;if(!N)return;
+ const lim=mgAll?999:4;let shown=0,h='';
+ const row=(nm,ds,bt)=>`<div class="mrow"><div style="min-width:0"><div class="nm">${nm}</div><div class="ds">${ds}</div></div><div class="bt">${bt}</div></div>`;
+ for(const m of M){if(shown>=lim)break;shown++;const i=m.inf,cur=S.key===m.key;
+  const nm=esc(md(m.t)+' '+(i&&i.a?i.a+' vs '+i.b:m.name)),ds=esc(`랠리 ${m.c}개`+(i&&i.sc?' · '+i.sc:'')+(i&&i.open?' · 진행 중':'')+(cur?' · 열려 있음':''));
+  h+=row(nm,ds,(m.yt?`<button data-yt="${esc(m.key)}">유튜브</button>`:'')+(cur?`<button disabled>열림</button>`:`<button class="primary" data-op="${esc(m.key)}">열기</button>`))}
+ if(G.length&&shown<lim){h+='<div class="mgh">받은 경기</div>';
+  G.forEach((g,ix)=>{if(shown>=lim)return;shown++;h+=row(esc(md(g.t)+' '+(g.a?g.a+' vs '+g.b:g.n)),'보기 전용 · '+esc(g.n),`<button class="primary" data-got="${ix}">열기</button>`)})}
+ $('mgList').innerHTML=h;
+ const mb=$('mgMore');mb.hidden=N<=4;mb.textContent=mgAll?'▴ 접기':`▾ 모두 보기 (${N}개)`;
+}
+$('mgMore').onclick=()=>{mgAll=!mgAll;renderMG();if(mgAll)requestAnimationFrame(()=>$('mgCard').scrollIntoView({behavior:'smooth',block:'nearest'}))};
+const goView=(raw,me)=>{location.hash='v='+raw+(me?'&me':'');location.reload()};
+$('mgList').onclick=async e=>{
+ const op=e.target.closest('[data-op]'),yt=e.target.closest('[data-yt]'),got=e.target.closest('[data-got]');
+ if(op){if(S.busy)return toast('작업이 끝난 뒤에 바꿀 수 있어요');S.want=op.dataset.op;toast(`'${S.want.split('|')[0]}' 영상을 골라 주세요`);$('finput').click();return}
+ if(got){const g=gotList()[+got.dataset.got];if(g)goView(g.raw);return}
+ if(yt){const key=yt.dataset.yt,m=jget('m:'+key,{}),R=jget('r:'+key,[]),inf=jget('i:'+key,null)||{};
+  const keep={set:S.set,rallies:S.rallies,meta:S.meta,dur:S.dur,vw:S.vw,vh:S.vh,file:S.file};
+  try{S.set=Object.assign({},S.set,inf.set||{});S.rallies=R;S.meta={vi:{},rcv:Array.isArray(m.rcv)?m.rcv:[]};S.file={name:key.split('|')[0]};
+   S.dur=inf.d||Math.max(0,...R.map(r=>r.e))+1;S.vw=inf.w||16;S.vh=inf.h||9;
+   const d=shareData(m.yt);Object.assign(S,keep);goView(await pack(d),true)}catch(_){Object.assign(S,keep);toast('이 브라우저에서는 열 수 없어요')}}
+};
 /* ---------- 시작 ---------- */
 window.addEventListener('beforeunload',e=>{if(S.busy){e.preventDefault();e.returnValue=''}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

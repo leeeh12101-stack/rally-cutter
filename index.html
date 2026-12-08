@@ -129,7 +129,7 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .tgsep{border-top:1px solid var(--ln);margin:8px 0 2px}
 .g3n{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:6px}
 #mNav button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.fastov{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.6);color:#fff;font-size:18px;font-weight:600;padding:6px 14px;border-radius:8px;pointer-events:none;z-index:2}
+.fastov{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.45);color:#fff;font-size:13px;font-weight:600;line-height:1;padding:6px 10px;border-radius:999px;pointer-events:none;z-index:2;white-space:nowrap}
 .chk{font-size:13px;line-height:1.9}.chk b{color:var(--ot);font-weight:600;margin-right:6px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;font-size:13px;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;z-index:9}
 #toast.on{opacity:.95}
@@ -1055,12 +1055,12 @@ $('mBtn').onclick=()=>{
 };
 /* 끝을 누르면 멈춤 → 결과·태그 고른 뒤 [계속]. 다시 보기 = 끝 지점 3초(길게 5초) 전부터 0.5배속, 끝 지점에서 다시 멈춤 */
 function rpTo(){const r=mk.hold&&S.rallies.find(x=>x.id===mk.hold.id);return Math.max(mk.hold.t,r?r.l:0)}
-function rpStop(back){if(!mk||!mk.rp)return;const p=mk.rp;mk.rp=null;cancelAnimationFrame(p.raf);qv.pause();$('mFast').hidden=true;if(back!==false)mkSeek(p.to);renderMark()}
+function rpStop(back){if(!mk||!mk.rp)return;const p=mk.rp;mk.rp=null;cancelAnimationFrame(p.raf);qv.pause();qv.controls=true;$('mFast').hidden=true;if(back!==false)mkSeek(p.to);renderMark()}
 function replay(d){
  if(!mk||!mk.hold||mGd)return;
  if(mk.rp)rpStop(false);
  const to=rpTo(),from=Math.max(0,to-d);
- mk.rp={to,raf:0};const ov=$('mFast');ov.textContent='↺ 0.5×';ov.hidden=false;
+ mk.rp={to,raf:0};qv.controls=false;const ov=$('mFast');ov.textContent='↺ 0.5×';ov.hidden=false;
  const tick=()=>{if(!mk||!mk.rp)return;if(qv.currentTime>=to-0.02||qv.ended){rpStop();return}mk.rp.raf=requestAnimationFrame(tick)};
  const go=()=>{if(!mk||!mk.rp)return;qv.playbackRate=0.5;qv.play().then(()=>{qv.playbackRate=0.5}).catch(()=>{});mk.rp.raf=requestAnimationFrame(tick)};
  if(Math.abs(qv.currentTime-from)<0.02)go();else{qv.addEventListener('seeked',go,{once:true});mkSeek(from)}
@@ -1068,6 +1068,9 @@ function replay(d){
 }
 function goOn(){if(!mk||!mk.hold)return;if(mk.rp)rpStop();mk.hold=null;renderMark();qv.play().catch(()=>{})}
 $('mGoOn').onclick=goOn;
+/* 다시 보는 중엔 기본 조작 막대를 숨기고, 영상을 탭하면 잠깐 멈춤/이어 보기 */
+$('mw').addEventListener('click',()=>{if(!mk||!mk.rp)return;const ov=$('mFast');
+ if(qv.paused){ov.textContent='↺ 0.5×';qv.play().then(()=>{qv.playbackRate=0.5}).catch(()=>{})}else{qv.pause();ov.textContent='↺ 0.5× · 멈춤'}});
 {const b=$('mRpB');let tm=null,lng=false;
  b.addEventListener('pointerdown',e=>{e.preventDefault();lng=false;clearTimeout(tm);tm=setTimeout(()=>{lng=true;replay(5)},500)});
  b.addEventListener('pointerup',()=>{clearTimeout(tm);if(!lng)replay(3)});

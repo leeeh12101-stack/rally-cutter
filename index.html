@@ -241,7 +241,7 @@ body.view #hlPlay,body.view #stPlay{grid-column:1/-1}
 <section class="scr" id="sv">
  <div class="card">
   <div class="hrow"><b id="vpT"></b><span class="sub sm" id="vpS"></span><i class="qm" data-help="vmode">?</i></div>
-  <div class="vwrap mt" id="vpW"></div>
+  <div class="vwrap mt" id="vpW"><canvas id="vpB" style="z-index:2"></canvas></div>
   <div id="vpR">
    <div class="hrow mt"><b class="sm" id="vpN"></b><span class="sub sm" id="vpSc"></span></div>
    <div class="g3 mt"><button id="vpPrev">◀ 이전</button><button class="primary" id="vpPlay">▶ 재생</button><button id="vpNext">다음 ▶</button></div>
@@ -325,6 +325,7 @@ body.view #hlPlay,body.view #stPlay{grid-column:1/-1}
   <div class="g2"><div class="met"><span class="sub sm">랠리</span><b id="mCount">0개</b></div><div class="met"><span class="sub sm" id="mScoreL">현재 스코어</span><b id="mScore">0 : 0</b></div></div>
   <div class="tl" id="tl"></div>
   <div class="mu sm">초록 = 랠리 · 노랑 = 확인 필요·폴트·렛</div>
+  <div class="lrow mt" id="rngRow" hidden><div class="grow"><div class="sm" id="rngT"></div><div class="sub sm">구간 밖 자동 랠리는 '삭제된 랠리'로 옮겨요<i class="qm" data-help="rng">?</i></div></div><button id="rngClr">풀기</button></div>
   <div class="g4 mt" id="filters"></div>
   <div id="warns"></div>
   <div id="list"></div>
@@ -508,6 +509,16 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clear
 function save(){if(!S.key)return;st('r:'+S.key,S.rallies.map(({th,...r})=>r));
  try{const L=live();
   infoPatch(S.key,{n:S.file?S.file.name:'',t:Date.now(),c:L.length,d:S.dur,w:S.vw,h:S.vh})}catch(_){}}
+/* 경기 구간(몸풀기·경기 뒤 제외): S.meta.rng={a,b}. 구간 밖 자동 랠리는 삭제된 랠리로(rng 표시, 풀면 되살림) */
+const inRng=(r,g)=>{g=g||S.meta&&S.meta.rng;return!g||((g.a==null||r.e>g.a+0.01)&&(g.b==null||r.s<g.b-0.01))};
+function applyRng(quiet){
+ const g=S.meta.rng;let n=0,m=0;if(!g)return;
+ for(const r of S.rallies){if(r.del||inRng(r,g))continue;if(r.man){m++;continue}r.del=true;r.rng=1;n++}
+ save();renderAll();if(!quiet)toast(n||m?`구간 밖 자동 랠리 ${n}개를 '삭제된 랠리'로 옮겼어요`+(m?` · 직접 표시 ${m}개는 그대로 뒀어요`:''):'경기 구간을 정했어요');
+}
+function rngUI(){const g=S.meta&&S.meta.rng,row=$('rngRow');row.hidden=!g||!!VIEW_RAW;if(row.hidden)return;
+ $('rngT').textContent=`경기 구간 ${g.a!=null?tf(g.a):'처음'} ~ ${g.b!=null?tf(g.b):'끝'}`}
+$('rngClr').onclick=()=>{if(!S.meta.rng)return;delete S.meta.rng;saveMeta();let n=0;for(const r of S.rallies)if(r.rng){r.del=false;delete r.rng;n++}save();renderAll();toast(n?`경기 구간을 풀고 랠리 ${n}개를 되살렸어요`:'경기 구간을 풀었어요')};
 /* 결과가 통째로 바뀌기 직전 상태를 하나 보관 (u:키) → 결과 탭 [되돌리기] */
 function keepUndo(why,R,force){R=R||S.rallies;if(!S.key||!R||!(force?R.length:R.some(r=>r&&(r.win||r.man||r.fav||r.del||r.moved))))return;
  st('u:'+S.key,{t:Date.now(),why,r:R.map(({th,...r})=>r)})}
@@ -648,14 +659,14 @@ async function analyze(){
  try{
   prog('분석 엔진 준비 중 (처음 한 번 약 30MB)',0);
   S.cands=await extractCands(S.file,S.dur,(t,p)=>prog(t,p*0.95));await idb.put('c2:'+S.key,S.cands);S.cmpSig=null;
-  keepUndo('자동 분석 전');S.rallies=build(S.cands);save();S.open=null;S.edit=0;S.filter='all';
+  keepUndo('자동 분석 전');S.rallies=build(S.cands);applyRng(true);save();S.open=null;S.edit=0;S.filter='all';
   $('recalc').hidden=false;renderAll();
   prog('썸네일 만드는 중',0.96);await makeThumbs();prog('완료',1);
   toast(`랠리 ${live().length}개를 찾았어요`);show(2);
  }catch(e){console.error(e);toast(e.message||'분석에 실패했어요');$('prog').hidden=true}
  finally{S.busy=false;if(wl)wl.release().catch(()=>{})}
 }
-$('recalc').onclick=()=>{if(!S.cands)return;if(edited()&&!confirm('다시 계산하면 입력한 점수와 수정 내용이 사라져요. 계속할까요?'))return;keepUndo('다시 계산 전');S.rallies=build(S.cands);save();S.open=null;S.edit=0;renderAll();makeThumbs();toast(`랠리 ${live().length}개를 찾았어요`)};
+$('recalc').onclick=()=>{if(!S.cands)return;if(edited()&&!confirm('다시 계산하면 입력한 점수와 수정 내용이 사라져요. 계속할까요?'))return;keepUndo('다시 계산 전');S.rallies=build(S.cands);applyRng(true);save();S.open=null;S.edit=0;renderAll();makeThumbs();toast(`랠리 ${live().length}개를 찾았어요`)};
 const edited=()=>S.rallies.some(r=>r.win||r.man||r.fav||r.del||r.moved);
 
 /* 8ms 단위 고음역 에너지(dB), 좌우 차이, 주변 소음 기준선 */
@@ -908,7 +919,7 @@ pv.ontimeupdate=()=>{if(pvSeg&&pv.currentTime>=pvSeg.e)pv.pause()};
 pv.onclick=()=>{if(pv.paused){if(pvSeg&&(pv.currentTime>=pvSeg.e||pv.currentTime<pvSeg.s))pv.currentTime=pvSeg.s;pv.play()}else pv.pause()};
 function pausePv(){pv.pause()}
 
-function renderAll(){S.sc=scoreRun();if(S.step===4)renderST();renderQc();$('bkCard').hidden=!S.file;$('bkLearnBox').hidden=!S.file||truthOf().filter(t=>!t.fault).length<3;lvUI();renderCmpCard();renderStats();renderTimeline();renderFilters();renderWarns();renderList();renderExport();renderShare();dtUI();undoUI();renderMG();if(S.step===3)renderEditor()}
+function renderAll(){S.sc=scoreRun();if(S.step===4)renderST();renderQc();$('bkCard').hidden=!S.file;$('bkLearnBox').hidden=!S.file||truthOf().filter(t=>!t.fault).length<3;lvUI();renderCmpCard();renderStats();renderTimeline();renderFilters();renderWarns();renderList();renderExport();renderShare();dtUI();undoUI();rngUI();renderMG();if(S.step===3)renderEditor()}
 function renderStats(){
  const L=live(),sc=S.sc;$('mCount').textContent=L.length+'개';
  const s=sc.s;$('mScore').textContent=`${s.g[0]} : ${s.g[1]}`;
@@ -981,6 +992,7 @@ ${tagHTML(r,'<p class="q">어떻게 끝났나요? (선택)</p>')}
 <div class="g3 mt"><button data-a="fl" data-v="F">${r.win==='F'?'폴트 해제':'폴트'}</button><button data-a="fl" data-v="L">${r.win==='L'?'렛 해제':'렛'}</button><button data-a="x">${r.win==='X'?'포인트로 되돌리기':'포인트 아님'}</button></div>
 ${r.win!=='X'?`<div class="mt">${fixHTML(r)}</div>`:''}
 <div class="g2 mt"><button data-a="fav">${r.fav?'★ 즐겨찾기 해제':'☆ 즐겨찾기'}</button><button data-a="sel">${r.sel?'✓ 내보내기 포함':'내보내기 제외됨'}</button></div>
+<div class="g2 mt"><button data-a="rngA">⇤ 이 랠리부터 경기</button><button data-a="rngB">이 랠리까지 경기 ⇥</button></div>
 <div class="g2 mt"><button data-a="split">✂ 여기서 나누기</button><button data-a="edit">편집 →</button></div></div>`:''}</div>`}).join(''):'<div class="empty">해당하는 랠리가 없어요</div>';
  if(S.open){const w=$('pvw'),r=S.rallies.find(x=>x.id===S.open);if(w&&r){w.insertBefore(pv,w.firstChild);if(pv.src!==S.url)pv.src=S.url;pvSeg={s:r.s,e:r.e};
   const c=$('pvb'),W=640,H=Math.round(640*S.vh/S.vw);c.width=W;c.height=H;const b=sc.res[r.id];if(b&&b.before)drawBoard(c.getContext('2d'),W,H,b.before)}}
@@ -1008,6 +1020,7 @@ $('list').onclick=e=>{
  if(a==='fl'){const v=b.dataset.v;r.win=r.win===v?null:v;if(r.win)r.amb=r.review=false;fixTag(r);save();renderAll();return}
  if(a==='fav'){r.fav=!r.fav;save();renderAll();return}
  if(a==='sel'){r.sel=!r.sel;save();renderAll();return}
+ if(a==='rngA'||a==='rngB'){const g=Object.assign({},S.meta.rng);if(a==='rngA')g.a=r.s;else g.b=r.e;if(g.a!=null&&g.b!=null&&g.b<=g.a)return toast('경기 끝은 시작보다 뒤여야 해요');S.meta.rng=g;saveMeta();applyRng();return}
  if(a==='split'){pv.pause();const n=splitRally(r,pv.currentTime);if(n){S.open=n.id;renderAll();openCard(n.id)}return}
  if(a==='edit'){S.edit=live().indexOf(r);pv.pause();show(3)}
 };
@@ -1425,7 +1438,7 @@ $('bkIn').onchange=async e=>{
  if(!same&&!confirm(`지금 영상(${S.file.name})이 아닌 "${d.video?d.video.name:'알 수 없음'}"의 백업이에요. 그래도 불러올까요?`))return;
  if(edited()&&!confirm('지금 결과를 백업 내용으로 바꿔요. 계속할까요?'))return;
  keepUndo('백업 불러오기 전');applySet(d.set||{});
- if(d.meta){S.meta=Object.assign({},S.meta,{vi:d.meta.vi||{},rcv:Array.isArray(d.meta.rcv)?d.meta.rcv:[]});delete S.meta.sh;saveMeta();viUI()}
+ if(d.meta){S.meta=Object.assign({},S.meta,{vi:d.meta.vi||{},rcv:Array.isArray(d.meta.rcv)?d.meta.rcv:[]});if(d.meta.rng)S.meta.rng=d.meta.rng;delete S.meta.sh;saveMeta();viUI()}
  S.rallies=d.rallies.filter(r=>r&&isFinite(r.s)&&isFinite(r.e)).map(r=>({...r,s:Math.max(0,Math.min(S.dur,+r.s)),e:Math.max(0,Math.min(S.dur,+r.e))})).sort((a,b)=>a.s-b.s);
  S.open=null;S.edit=0;S.win=null;save();renderAll();makeThumbs();toast(`랠리 ${live().length}개를 불러왔어요`);
 };
@@ -1450,7 +1463,8 @@ function cmpCalc(T,A){
  M.sort((p,q)=>p.f-q.f);const cnt=k=>M.filter(m=>m.k===k).length;
  return{nT:P.length,nA:A.length,found:mT.filter(m=>m.length).length,fp:cnt('false'),merge:cnt('merge'),split:cnt('split'),es:nb?es/nb:null,ee:nb?ee/nb:null,M};
 }
-function cmpData(c,T,dur,play){const A=build(c,dur).map(r=>({f:r.f,l:r.l}));return{T,A,c,kinds:classify(c),dur,play,R:cmpCalc(T,A)}}
+const amLab=c=>useModel(c)?'소리 모델 · '+WMODEL.name:'타구음 규칙';
+function cmpData(c,T,dur,play,rng){const A=build(c,dur).filter(r=>inRng(r,rng)).map(r=>({f:r.f,l:r.l}));return{T,A,c,kinds:classify(c),dur,play,R:cmpCalc(T,A)}}
 const MK={miss:['놓침','miss'],false:['오검출','false'],merge:['합쳐짐','merge'],split:['쪼개짐','split']},SPAN=60;
 const clampW=(D,w)=>Math.max(0,Math.min(Math.max(0,D.dur-SPAN),w));
 const cmpV=document.createElement('video');cmpV.playsInline=true;cmpV.controls=true;cmpV.preload='metadata';
@@ -1500,13 +1514,13 @@ const v2=()=>!!(S.cands&&S.cands.v===2);
 const hasAn=()=>v2()&&(S.set.amode==='rule'||!!S.cands.wf);
 function renderCmpCard(){
  const T=DEV&&S.file?truthOf():[];$('cmpCard').hidden=!T.length;if(!T.length)return;
- const nf=T.filter(t=>t.fault).length;$('cmpSub').textContent=`직접 표시 포인트 ${T.length-nf}개를 정답으로 사용`+(nf?` · 폴트·렛 ${nf}개는 다음 포인트에 포함`:'');
+ const nf=T.filter(t=>t.fault).length;$('cmpSub').textContent=`직접 표시 포인트 ${T.length-nf}개를 정답으로 사용`+(nf?` · 폴트·렛 ${nf}개는 다음 포인트에 포함`:'')+(S.cands?` · 분석: ${amLab(S.cands)}`:'')+(S.meta.rng?' · 경기 구간만':'');
  $('cmpRun').textContent=hasAn()?'다시 계산':'자동 분석 실행';
  if($('cmpBody').hidden)return;
  if(!hasAn()){S.cmpSig=null;const r=$('cmpView');r._d=null;r.innerHTML='<div class="mu sm">이 영상의 소리 분석 결과가 아직 없어요(소리 모델은 새로 분석해야 해요). 아래 "자동 분석 실행"을 눌러 주세요. 직접 표시한 랠리는 바뀌지 않아요.</div>';return}
- const sig=JSON.stringify([T,S.cands.n,S.set.amode,S.set.place,S.set.sens,S.set.minHits,S.set.gap,S.set.voice,S.set.pre,S.set.post]);
+ const sig=JSON.stringify([T,S.cands.n,S.meta.rng,S.set.amode,S.set.place,S.set.sens,S.set.minHits,S.set.gap,S.set.voice,S.set.pre,S.set.post]);
  if(sig===S.cmpSig)return;S.cmpSig=sig;
- renderCmp($('cmpView'),cmpData(S.cands,T,S.dur,true));
+ renderCmp($('cmpView'),cmpData(S.cands,T,S.dur,true,S.meta.rng));
  if($('lrnSw').checked)idb.put('L:'+S.key,lrnRec());
 }
 $('cmpBtn').onclick=()=>{const b=$('cmpBody');b.hidden=!b.hidden;$('cmpArr').textContent=b.hidden?'▾':'▴';if(b.hidden){cmpV.pause();return}
@@ -1524,11 +1538,11 @@ $('cmpSave').onclick=()=>{
  const D=$('cmpView')._d;if(!D)return toast('먼저 자동 분석을 실행해 주세요');
  const r2=o=>({f:+o.f.toFixed(2),l:+o.l.toFixed(2)}),{M,...R}=D.R;
  const data={app:'rally-cutter',type:'compare',ver:1,saved:new Date().toISOString(),video:{name:S.file.name,size:S.file.size,dur:+S.dur.toFixed(2)},
-  set:Object.fromEntries(['place','sens','minHits','gap','voice','pre','post'].map(k=>[k,S.set[k]])),result:R,mistakes:M.map(m=>({k:m.k,...r2(m),n:m.n})),truth:truthArr(D.T),auto:D.A.map(r2)};
+  set:Object.fromEntries(['place','sens','minHits','gap','voice','pre','post'].map(k=>[k,S.set[k]])),method:{mode:useModel(S.cands)?'model':'rule',model:useModel(S.cands)?WMODEL.name:null},range:S.meta.rng||null,result:R,mistakes:M.map(m=>({k:m.k,...r2(m),n:m.n})),truth:truthArr(D.T),auto:D.A.map(r2)};
  saveBlob(new Blob([JSON.stringify(data)],{type:'application/json'}),`${baseName()} 비교 결과.json`);toast('비교 결과를 저장했어요');
 };
 /* 학습 데이터: IndexedDB 'L:' 아래에 후보 특징 + 정답 구간 보관 */
-const lrnRec=()=>({kind:'own',name:S.file.name,size:S.file.size,dur:+S.dur.toFixed(2),saved:new Date().toISOString(),place:S.set.place,truth:truthArr(truthOf()),c:(({wf,wv,_sm,...c})=>c)(S.cands)});
+const lrnRec=()=>({kind:'own',name:S.file.name,size:S.file.size,dur:+S.dur.toFixed(2),saved:new Date().toISOString(),place:S.set.place,range:S.meta.rng||null,truth:truthArr(truthOf()),c:(({wf,wv,_sm,...c})=>c)(S.cands)});
 async function lrnUI(){
  const ks=await idb.keys('L:');
  $('lrnN').textContent=`학습 영상 ${ks.length}개 쌓임 · 3개부터 학습 가능`;$('devN').textContent=`학습 데이터 ${ks.length}개`;
@@ -1620,7 +1634,7 @@ $('bkLearn').onclick=async()=>{
   const o=svOrder(),rc=dbl()?{fore:['P1','P3'],back:['P2','P4']}:null;
   const data={app:'rally-cutter',type:'learn',ver:2,saved:new Date().toISOString(),video:{name:S.file.name,size:S.file.size,dur:+S.dur.toFixed(2),w:S.vw,h:S.vh},
    place:S.set.place,info:{...S.meta.vi},fmt:dbl()?'d':'s',scoring:S.set.scoring,svOrder:o.map(anon),sides:rc,pre:S.set.pre,post:S.set.post,
-   truth:truthArr(T),points:learnPoints(),audio:{mime:'audio/mp4',sr:16000,ch:2,data:b64}};
+   range:S.meta.rng||null,truth:truthArr(T),points:learnPoints(),audio:{mime:'audio/mp4',sr:16000,ch:2,data:b64}};
   bkOut.push({blob:new Blob([JSON.stringify(data)],{type:'application/json'}),name:`${baseName()} 학습 데이터.json`});
   if(wantV){P('저화질 영상 만드는 중',aw);const vb=await lowVideo(p=>P('저화질 영상 만드는 중',aw+(1-aw)*p));bkOut.push({blob:vb,name:`${baseName()} 학습 영상.mp4`})}
   $('bkOut').innerHTML=bkOut.map((f,i)=>`<div class="out"><span>${esc(f.name)} · ${(f.blob.size/1e6).toFixed(1)}MB</span><button data-b="dl" data-i="${i}">저장</button><button data-b="sh" data-i="${i}">공유</button></div>`).join('')
@@ -1651,7 +1665,7 @@ $('devIn').onchange=async e=>{
   const c=await extractCands(new File([buf],'learn.m4a',{type:d.audio.mime||'audio/mp4'}),d.video.dur,P);
   const T=truthFrom(d.truth);
   $('devOut').innerHTML=`<div class="sep"></div><div class="hrow"><b class="sm">${esc(d.video.name)}</b><span class="sub sm">정답 ${T.filter(t=>!t.fault).length}개 · ${esc(d.place==='out'?'실외':'실내')}</span></div><div id="devView" class="mt"></div>`;
-  renderCmp($('devView'),cmpData(c,T,d.video.dur,false));
+  renderCmp($('devView'),cmpData(c,T,d.video.dur,false,d.range||null));
   await idb.put('L:imp:'+d.video.name+'|'+d.video.size,{kind:'import',name:d.video.name,size:d.video.size,dur:d.video.dur,saved:d.saved,place:d.place,truth:d.truth,c});
   await lrnUI();P('완료',1);toast('비교하고 학습 데이터에 추가했어요');
   requestAnimationFrame(()=>$('devOut').scrollIntoView({behavior:'smooth',block:'nearest'}));
@@ -2492,14 +2506,15 @@ function vGo(m){
  VM=m;vNavUI();const P=m==='p';$('vSub').hidden=!P;
  if(P){if(vpV)vpV.pause();if(!vAsk){vAsk=true;$('vWho').hidden=false}vStep(vSt);return}
  $('vWho').hidden=true;show('v');vNavUI();
- if(!vpV){vpV=mkV();const w=$('vpW');w.style.aspectRatio=S.vw+'/'+S.vh;w.appendChild(vpV);vpV.src='yt';
+ if(!vpV){vpV=mkV();const w=$('vpW');w.style.aspectRatio=S.vw+'/'+S.vh;w.insertBefore(vpV,w.firstChild);vpV.src='yt';
   vpV.addEventListener('timeupdate',vpTick);vpV.addEventListener('play',vpBtn);vpV.addEventListener('pause',vpBtn)}
  SEG=vSegs();let tot=0,ce=-1;for(const g of SEG){const a=Math.max(g.s,ce);if(g.e>a)tot+=g.e-a;ce=Math.max(ce,g.e)}const mm=x=>Math.max(1,Math.round(x/60))+'분';
- $('vpR').hidden=m!=='r';
+ $('vpR').hidden=m!=='r';vpK=null;vpDraw();
  if(m==='o'){$('vpT').textContent='원본 영상';$('vpS').textContent='전체 '+mm(S.dur)}
  else{$('vpT').textContent='랠리만 보기';$('vpS').textContent=`랠리 ${SEG.length}개 · 약 ${mm(tot)}`;vpUI();vpRateUI()}
 }
 function vpTick(){
+ if(VM==='o'){vpDraw();return}
  if(VM!=='r'||vpV.paused||Date.now()<vpHold||!SEG.length)return;const t=vpV.currentTime;
  const i=SEG.findIndex(g=>t<g.e-0.05);
  if(i<0){vpV.pause();vpI=SEG.length-1;vpUI();toast('랠리를 다 봤어요');return}
@@ -2510,7 +2525,24 @@ function vpSeek(i){if(!SEG.length)return;vpI=Math.max(0,Math.min(SEG.length-1,i)
 function vpUI(){const g=SEG[vpI];if(!g){$('vpN').textContent='랠리가 없어요';$('vpSc').textContent='';return}
  $('vpN').textContent=`랠리 ${vpI+1} / ${SEG.length}`;const sr=g.sr;
  $('vpSc').textContent=!sr?'':sr.x?'':sr.fl?(sr.lt?'렛':'폴트'):sr.before?`게임 ${sr.before.g[0]}-${sr.before.g[1]} · ${pts(sr.before)}`:'';
- $('vpPrev').disabled=vpI<=0;$('vpNext').disabled=vpI>=SEG.length-1}
+ $('vpPrev').disabled=vpI<=0;$('vpNext').disabled=vpI>=SEG.length-1;vpDraw()}
+/* 영상 위 점수판: 랠리만 보기 = 지금 랠리 시작 전 점수, 원본 영상 = 재생 위치에 맞는 점수 */
+let vpK=null;
+function vpState(){
+ if(!SEG.length)return null;const L=SEG;let i;
+ if(VM==='r')i=vpI;else{const t=vpV.currentTime;i=-1;for(let k=0;k<L.length;k++){if(L[k].s<=t)i=k;else break}
+  if(i>=0&&t>L[i].e){for(let k=i;k>=0;k--){const sr=L[k].sr;if(sr&&sr.after)return{s:sr.after};if(sr&&sr.before)return{s:sr.before}}}
+  if(i<0)i=0}
+ const sr=L[i]&&L[i].sr;if(sr&&sr.before)return{s:sr.before,lab:sr.fl?(sr.lt?'렛':'폴트'):''};
+ for(let k=i-1;k>=0;k--){const q=L[k].sr;if(q&&(q.after||q.before))return{s:q.after||q.before}}
+ for(const g of L)if(g.sr&&g.sr.before)return{s:g.sr.before};return null}
+function vpDraw(){
+ const c=$('vpB');if(!c||!VIEW)return;const W=640,H=Math.round(640*S.vh/S.vw),st=VM==='p'?null:vpState(),key=JSON.stringify(st);
+ if(key===vpK)return;vpK=key;if(c.width!==W)c.width=W;if(c.height!==H)c.height=H;const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,W,H);if(!st)return;
+ const Z=2.2,w=W,h=H;x.setTransform(Z,0,0,Z,0,0);drawBoard(x,w,h,st.s);
+ if(st.lab){const k=Math.min(w,h)/720,fs=Math.round(22*k),bh=fs*3+10*k;x.font=`700 ${Math.round(fs*0.9)}px sans-serif`;x.textAlign="left";x.fillStyle="#ffd34d";x.fillText(st.lab,16*k,16*k+bh+fs*(st.s.tb?1.7:0.8))}
+ x.setTransform(1,0,0,1,0,0);
+}
 function vpBtn(){$('vpPlay').textContent=vpV.paused?'▶ 재생':'❚❚ 멈춤'}
 function vpRateUI(){document.querySelectorAll('#vpRate .chip').forEach(b=>b.classList.toggle('on',+b.dataset.r===vpV.playbackRate))}
 $('vpPlay').onclick=()=>{if(!vpV)return;if(!vpV.paused){vpV.pause();return}
@@ -2617,6 +2649,7 @@ const HELP={
  cmp:['팀 비교',[['포인트 획득','전체 포인트 중 그 팀이 딴 비율이에요.'],['나머지 항목','팀 전체를 기준으로 한 같은 항목이에요. 각 카드의 ? 설명과 같아요.']],WINF],
  how:['어떻게 끝났나요?',[['위너','상대 라켓에 닿지 않았어요.'],['범실','여유 있고 자세도 잡혔는데 놓쳤어요.'],['강요 에러','쫓기거나 센 공이라 놓쳤어요. 애매하면 강요 에러로 골라요.'],['에이스 · 더블폴트','서버가 자동으로 정해져요. 조건이 안 맞으면 흐리게 보여요.']],'[에러]를 누르면 범실·강요 에러를 고르는 줄이 나와요.'],
  vmode:['보는 방법',[['원본 영상','유튜브에 올린 경기 전체를 그대로 봐요.'],['랠리만 보기','포인트 사이 쉬는 시간을 건너뛰고 랠리만 이어서 봐요. 이전·다음으로 랠리를 넘길 수 있어요.'],['골라 보기','결과·통계·하이라이트에서 원하는 장면만 골라 봐요.']]],
+ rng:['경기 구간',[['왜','몸풀기나 경기 뒤에 친 공은 소리만으로 랠리와 구분하기 어려워요. 경기 구간을 정하면 그 밖에서 자동으로 찾은 랠리를 빼요.'],['정하는 법','결과 탭에서 첫 랠리를 펼쳐 [이 랠리부터 경기], 마지막 랠리를 펼쳐 [이 랠리까지 경기]를 눌러요. 다시 분석해도 구간은 그대로 적용돼요.'],['풀기','[풀기]를 누르면 구간 때문에 뺀 랠리를 되살려요. 직접 표시한 랠리는 건드리지 않아요.']]],
  fix:['점수 맞추기',[['언제','실제 경기에서 선수들이 점수를 헷갈려 다른 점수로 이어서 친 경우에 써요.'],['어떻게','이 랠리 시작 전 게임·포인트를 정하면 이 랠리부터 그 점수로 이어서 계산해요. 앞 랠리 결과는 그대로예요.'],['통계','누가 몇 포인트를 땄는지는 그대로라 승률 같은 통계는 바뀌지 않아요.']]],
  short:['짧은 주소',[['켬','무료 단축 서비스(is.gd)로 is.gd/… 같은 짧은 주소를 만들어 보내요. 결과가 그대로면 만든 주소를 다시 써요.'],['알아 둘 점','단축 서비스에 링크 전체(선수 이름·결과)가 남아요. 원하지 않으면 끄고 긴 링크로 보내세요.'],['안 될 때','인터넷이 안 되거나 결과가 아주 많으면 긴 링크로 대신 보내요.']]],
  hl:['하이라이트 종류',[['경기 요약','중요 포인트·긴 랠리·위너·함성 등을 점수로 매겨 고른 길이(1·3·5분)만큼 모아요.'],['내 베스트','고른 선수의 위너·에이스와, 그 선수 팀이 딴 중요 포인트예요.'],['결정적 순간','세트·브레이크·노애드 결정 포인트, 게임 포인트 세이브예요.'],['에러 모음','고른 선수의 에러·더블폴트예요. 범실 → 강요 에러 → 종류 미입력 순, 그 안에서 샷 종류순이에요.']],'★ 즐겨찾기가 8개 넘으면 내 취향을 배워 경기 요약 점수에 반영해요.']

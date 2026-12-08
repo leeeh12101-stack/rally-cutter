@@ -25,7 +25,7 @@ button{font:inherit;font-size:14px;color:var(--tx);background:transparent;border
 button:active{transform:scale(.98)}
 button.primary{background:var(--ac);border-color:var(--ac);color:#fff}
 button.danger{color:var(--bt)}
-input[type=text],input:not([type]),input[inputmode]{font:inherit;font-size:14px;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;height:34px;padding:0 8px;width:100%}
+input[type=text],input[type=date],input:not([type]),input[inputmode]{font:inherit;font-size:14px;color:var(--tx);background:var(--bg);border:1px solid var(--ln);border-radius:8px;height:34px;padding:0 8px;width:100%}
 input[type=range]{width:100%;accent-color:var(--ac)}
 .sub{color:var(--sub)}.mu{color:var(--mu)}.sm{font-size:12px}
 .grow{flex:1;min-width:0}
@@ -151,7 +151,7 @@ button.fold,.foldh{box-shadow:none;background:none;color:var(--sub);font-weight:
 .chip.on{background:var(--acb);box-shadow:inset 0 0 0 1.5px var(--pt);color:var(--ac);font-weight:600}
 .chip.ok,.chip.bad,.chip.ft,.chip.wt,.chip.x{box-shadow:none}
 .pill{border:0;background:var(--acb);color:var(--ac);box-shadow:inset 0 0 0 1.5px var(--pt);border-radius:99px}
-input[type=text],input:not([type]),input[inputmode]{background:#fff;border:1.5px solid transparent;border-radius:12px;box-shadow:var(--sh);height:38px;outline:0}
+input[type=text],input[type=date],input:not([type]),input[inputmode]{background:#fff;border:1.5px solid transparent;border-radius:12px;box-shadow:var(--sh);height:38px;outline:0}
 input:focus{border-color:var(--pt)}
 .met{background:var(--acb);border-radius:12px}.met b{color:var(--ac)}
 .tl{background:var(--ln);border-radius:6px}.tl i{background:var(--ac)}
@@ -235,6 +235,7 @@ body.view #hlPlay,body.view #stPlay{grid-column:1/-1}
    <div class="mu sm">영상마다 한 번만 넣으면 돼요. 자동 분석과 개선 참여에 써요.</div>
   </div></div>
   <div class="sep"></div>
+  <div class="frow" id="rowDt" hidden><span>경기 날짜</span><div><input type="date" id="mDate" aria-label="경기 날짜"></div></div>
   <div class="frow"><span>점수 방식</span><div><button class="pill" id="scoring"></button></div></div>
   <div class="frow"><span>형식</span><div class="g2" id="fmtSel"><button class="chip" data-f="s">단식</button><button class="chip" data-f="d">복식</button></div></div>
   <div class="frow" id="rowS"><span>선수 이름</span><div class="g2"><input id="tA" maxlength="8" aria-label="우리 선수"><input id="tB" maxlength="8" aria-label="상대 선수"></div></div>
@@ -343,6 +344,7 @@ body.view #hlPlay,body.view #stPlay{grid-column:1/-1}
   <div class="sub sm" style="margin:10px 0 6px">유튜브 주소</div>
   <input id="shYt" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off">
   <div class="mu sm mt" id="shH">원본 영상을 자르지 말고 유튜브에 '일부 공개'로 올린 뒤 주소를 붙여 넣어 주세요.</div>
+  <div class="lrow mt"><div class="grow"><div>짧은 주소로 보내기<i class="qm" data-help="short">?</i></div></div><label class="sw"><input type="checkbox" id="shShort"><i></i></label></div>
   <div class="g2 mt"><button class="primary" id="shLink">공유 링크 만들기</button><button id="shFile">결과 파일로 보내기</button></div>
   <div class="mu sm mt">링크를 가진 사람은 누구나 결과와 영상을 볼 수 있어요. 결과 파일은 같은 영상을 가진 사람이 '결과' 탭의 백업 불러오기로 열어요.</div>
  </div>
@@ -422,7 +424,7 @@ const LS='rallyCutter.';
 const DEV=(()=>{try{const q=new URLSearchParams(location.search);if(q.has('dev')){if(q.get('dev')==='0')localStorage.removeItem(LS+'dev');else localStorage.setItem(LS+'dev','1');history.replaceState(null,'',location.pathname)}return localStorage.getItem(LS+'dev')==='1'}catch(e){return false}})();
 const CORE='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/';
 const DEF={ver:2,amode:'model',place:'in',qrate:2,mrate:2,snap:0,sens:3,minHits:2,pre:1,post:1,gap:3,voice:2,scoring:'noad',tA:'우리',tB:'상대',fA:'',fB:'',fmt:'d',pA1:'우리1',pA2:'우리2',pB1:'상대1',pB2:'상대2',sv1:'A1',sv2:'B1',detail:0,mauto:0};
-const DEFX={target:'sel',order:'time',board:true,q:1080};
+const DEFX={target:'sel',order:'time',board:true,q:1080,short:1};
 const ld=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem(LS+k)||'{}'))}catch(e){return Object.assign({},d)}};
 const BK_SET=['scoring','tA','tB','fA','fB','pre','post','fmt','pA1','pA2','pB1','pB2','sv1','sv2','detail'];
 const VIEW_RAW=location.hash.startsWith('#v=')?location.hash.slice(3).split('&')[0]:null,VIEW_ME=/&me$/.test(location.hash);let VIEW=null;
@@ -473,7 +475,7 @@ function save(){if(!S.key)return;st('r:'+S.key,S.rallies.map(({th,...r})=>r));
   infoPatch(S.key,{n:S.file?S.file.name:'',t:Date.now(),c:L.length,d:S.dur,w:S.vw,h:S.vh})}catch(_){}}
 /* 영상별 정보: vi 장소·바닥·카메라·옆 코트, rcv 세트별 팀마다 듀스 쪽 리시버 */
 function saveMeta(){if(S.key)st('m:'+S.key,S.meta)}
-const loadMeta=k=>{try{const m=JSON.parse(localStorage.getItem(LS+'m:'+k)||'{}');return{vi:m.vi||{},rcv:Array.isArray(m.rcv)?m.rcv:[]}}catch(e){return{vi:{},rcv:[]}}};
+const loadMeta=k=>{try{const m=JSON.parse(localStorage.getItem(LS+'m:'+k)||'{}');return Object.assign({},m,{vi:m.vi||{},rcv:Array.isArray(m.rcv)?m.rcv:[]})}catch(e){return{vi:{},rcv:[]}}};
 /* 분석한 소리 데이터는 IndexedDB에 저장 (다시 계산할 때 재분석 없이 바로) */
 const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('rallyCutter',1);r.onupgradeneeded=()=>r.result.createObjectStore('c');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
  const tx=async(mode,fn)=>{const db=await open();return new Promise((res,rej)=>{const t=db.transaction('c',mode),q=fn(t.objectStore('c'));t.oncomplete=()=>res(q.result);t.onerror=()=>rej(t.error)})};
@@ -861,7 +863,7 @@ pv.ontimeupdate=()=>{if(pvSeg&&pv.currentTime>=pvSeg.e)pv.pause()};
 pv.onclick=()=>{if(pv.paused){if(pvSeg&&(pv.currentTime>=pvSeg.e||pv.currentTime<pvSeg.s))pv.currentTime=pvSeg.s;pv.play()}else pv.pause()};
 function pausePv(){pv.pause()}
 
-function renderAll(){S.sc=scoreRun();if(S.step===4)renderST();renderQc();$('bkCard').hidden=!S.file;$('bkLearnBox').hidden=!S.file||truthOf().filter(t=>!t.fault).length<3;lvUI();renderCmpCard();renderStats();renderTimeline();renderFilters();renderWarns();renderList();renderExport();renderShare();renderMG();if(S.step===3)renderEditor()}
+function renderAll(){S.sc=scoreRun();if(S.step===4)renderST();renderQc();$('bkCard').hidden=!S.file;$('bkLearnBox').hidden=!S.file||truthOf().filter(t=>!t.fault).length<3;lvUI();renderCmpCard();renderStats();renderTimeline();renderFilters();renderWarns();renderList();renderExport();renderShare();dtUI();renderMG();if(S.step===3)renderEditor()}
 function renderStats(){
  const L=live(),sc=S.sc;$('mCount').textContent=L.length+'개';
  const s=sc.s;$('mScore').textContent=`${s.g[0]} : ${s.g[1]}`;
@@ -1297,7 +1299,7 @@ $('bkIn').onchange=async e=>{
  if(!same&&!confirm(`지금 영상(${S.file.name})이 아닌 "${d.video?d.video.name:'알 수 없음'}"의 백업이에요. 그래도 불러올까요?`))return;
  if(edited()&&!confirm('지금 결과를 백업 내용으로 바꿔요. 계속할까요?'))return;
  applySet(d.set||{});
- if(d.meta){S.meta={vi:d.meta.vi||{},rcv:Array.isArray(d.meta.rcv)?d.meta.rcv:[]};saveMeta();viUI()}
+ if(d.meta){S.meta=Object.assign({},S.meta,{vi:d.meta.vi||{},rcv:Array.isArray(d.meta.rcv)?d.meta.rcv:[]});delete S.meta.sh;saveMeta();viUI()}
  S.rallies=d.rallies.filter(r=>r&&isFinite(r.s)&&isFinite(r.e)).map(r=>({...r,s:Math.max(0,Math.min(S.dur,+r.s)),e:Math.max(0,Math.min(S.dur,+r.e))})).sort((a,b)=>a.s-b.s);
  S.open=null;S.edit=0;S.win=null;save();renderAll();makeThumbs();toast(`랠리 ${live().length}개를 불러왔어요`);
 };
@@ -2234,26 +2236,68 @@ const b64u={enc:u=>{let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromChar
 async function pack(o){const z=new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));return b64u.enc(new Uint8Array(await new Response(z).arrayBuffer()))}
 async function unpack(t){const z=new Blob([b64u.dec(t)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(z).text())}
 const r2=v=>Math.round(v*100)/100;
+/* 경기 날짜: 직접 고친 값, 없으면 영상 파일 날짜 (YYYY-MM-DD) */
+const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const mDate=()=>S.meta&&S.meta.dt||(S.file&&S.file.lastModified?ymd(S.file.lastModified):'');
+const kDate=v=>{const m=/^\d{4}-(\d\d)-(\d\d)$/.exec(v||'');return m?`${+m[1]}월 ${+m[2]}일`:''};
+const mTitle=(dt,a,b)=>(kDate(dt)?kDate(dt)+' ':'')+a+' vs '+b;
+function dtUI(){const r=$('rowDt');r.hidden=!S.file||!!VIEW_RAW;if(r.hidden)return;if(document.activeElement!==$('mDate'))$('mDate').value=mDate()}
+$('mDate').onchange=()=>{const v=$('mDate').value;if(!S.key)return;if(v)S.meta.dt=v;else delete S.meta.dt;delete S.meta.sh;saveMeta();dtUI();renderMG()};
+/* 짧은 링크 형식(rc2): 시간은 0.1초 정수·앞 랠리와의 차이, 태그는 한 줄 문자열 */
+const T10=v=>Math.round(v*10);
+function enc2(o){
+ let p=0;const R=o.r.map(r=>{const s=T10(r.s),a=[s-p,T10(r.e)-s,r.f!=null?T10(r.f)-s:null,r.l!=null?T10(r.l)-s:null,
+  [r.win||'',r.how||'',r.who||'',r.shot||'',r.ek||'',(r.amb?'a':'')+(r.net?'n':'')+(r.fav?'f':'')].join('.').replace(/\.+$/,''),r.cheer!=null?T10(r.cheer)-s:null];
+  p=s;while(a.length>2&&(a[a.length-1]==null||a[a.length-1]===''))a.pop();return a});
+ return['rc2',o.yt,o.n,o.dt||'',T10(o.d),o.w,o.h,o.set,o.rcv,R];
+}
+function dec2(A){
+ const[,yt,n,dt,d,w,h,set,rcv,R]=A;let p=0;
+ return{a:'rc',v:2,yt,n,dt,d:d/10,w,h,set,rcv,r:(R||[]).map(a=>{const s=p+a[0];p=s;const o={s:s/10,e:(s+a[1])/10};
+  if(a[2]!=null)o.f=(s+a[2])/10;if(a[3]!=null)o.l=(s+a[3])/10;if(a[5]!=null)o.cheer=(s+a[5])/10;
+  const[win,how,who,shot,ek,fl]=String(a[4]||'').split('.');if(win)o.win=win;if(how)o.how=how;if(who)o.who=who;if(shot)o.shot=shot;if(ek)o.ek=ek;
+  if(fl){if(fl.includes('a'))o.amb=1;if(fl.includes('n'))o.net=1;if(fl.includes('f'))o.fav=1}return o})};
+}
+/* 짧은 주소: is.gd (JSONP, 5초 안에 못 받으면 긴 링크) */
+function shortUrl(u){return new Promise(res=>{if(u.length>4900)return res(null);
+ const cb='rcS'+Date.now(),sc=document.createElement('script');let done=false,t;
+ const fin=v=>{if(done)return;done=true;clearTimeout(t);try{delete window[cb]}catch(_){}sc.remove();res(v)};
+ t=setTimeout(()=>fin(null),5000);window[cb]=j=>fin(j&&/^https:\/\/is\.gd\//.test(j.shorturl||'')?j.shorturl:null);sc.onerror=()=>fin(null);
+ sc.src='https://is.gd/create.php?format=json&callback='+cb+'&url='+encodeURIComponent(u);document.head.appendChild(sc)})}
+const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)+t.length.toString(36)};
+function shareScore(){try{const s=scoreRun().s,P=s.sets.map(x=>x[0]+'-'+x[1]);if(s.g[0]||s.g[1])P.push(s.g[0]+'-'+s.g[1]);return P.join(' ')}catch(_){return''}}
 function shareData(yt){
  const R=live().map(r=>{const o={s:r2(r.s),e:r2(r.e)};if(r.f!=null)o.f=r2(r.f);if(r.l!=null)o.l=r2(r.l);
   for(const k of['win','how','who','shot','ek'])if(r[k])o[k]=r[k];if(r.amb)o.amb=1;if(r.net)o.net=1;if(r.fav)o.fav=1;if(r.cheer)o.cheer=r2(r.cheer);return o});
- return{a:'rc',v:1,yt,n:baseName(),d:r2(S.dur),w:S.vw,h:S.vh,set:Object.fromEntries(BK_SET.map(k=>[k,S.set[k]])),rcv:S.meta.rcv||[],r:R};
+ return{a:'rc',v:1,yt,n:baseName(),dt:mDate(),d:r2(S.dur),w:S.vw,h:S.vh,set:Object.fromEntries(BK_SET.map(k=>[k,S.set[k]])),rcv:S.meta.rcv||[],r:R};
 }
-function renderShare(){const c=$('shCard');c.hidden=!S.file||VIEW_RAW||!live().length;if(c.hidden)return;if(document.activeElement!==$('shYt'))$('shYt').value=S.meta.yt?'https://youtu.be/'+S.meta.yt:''}
+function renderShare(){const c=$('shCard');c.hidden=!S.file||VIEW_RAW||!live().length;if(c.hidden)return;$('shShort').checked=!!S.exp.short;if(document.activeElement!==$('shYt'))$('shYt').value=S.meta.yt?'https://youtu.be/'+S.meta.yt:''}
 $('shYt').onchange=()=>{const v=$('shYt').value.trim();if(!v){delete S.meta.yt;saveMeta();return}const id=ytId(v);if(!id)return toast('유튜브 주소를 확인해 주세요');S.meta.yt=id;saveMeta();$('shYt').value='https://youtu.be/'+id};
 async function shareOut(o){
  if(navigator.share&&(!o.files||navigator.canShare&&navigator.canShare({files:o.files}))){try{await navigator.share(o);return true}catch(e){if(e&&e.name==='AbortError')return true}}
  return false;
 }
+$('shShort').onchange=()=>{S.exp.short=$('shShort').checked?1:0;st('exp',S.exp);shPend=null;shBtn()};
+let shPend=null;const shBtn=()=>{$('shLink').textContent=shPend?'보내기 ▶':'공유 링크 만들기'};
+async function shSend(o){
+ if(navigator.share){try{await navigator.share(o);return'ok'}catch(e){if(e&&e.name==='AbortError')return'ok';if(e&&e.name==='NotAllowedError')return'tap'}}
+ try{await navigator.clipboard.writeText(o.text);toast('링크를 복사했어요. 카톡에 붙여 넣어 보내 주세요');return'ok'}catch(_){}
+ prompt('이 내용을 복사해서 보내 주세요',o.text);return'ok';
+}
 $('shLink').onclick=async()=>{
+ if(shPend){const o=shPend;shPend=null;shBtn();await shSend(o);return}
  const v=$('shYt').value.trim(),id=v&&ytId(v);
  if(!id){$('shYt').focus();return toast('먼저 유튜브 주소를 붙여 넣어 주세요')}
  S.meta.yt=id;saveMeta();
  if(!live().some(r=>r.win==='A'||r.win==='B'))return toast('누가 땄는지 입력한 포인트가 있어야 공유할 수 있어요');
- let url;try{url=location.origin+location.pathname+'#v='+await pack(shareData(id))}catch(e){return toast('이 브라우저에서는 링크를 만들 수 없어요')}
- const title=`${baseName()} 경기 결과`;
- if(await shareOut({title,text:`${tn(0)} vs ${tn(1)} 경기 결과예요. 통계와 모음 영상을 볼 수 있어요.`,url}))return;
- try{await navigator.clipboard.writeText(url);toast('공유 링크를 복사했어요. 카톡에 붙여 넣어 보내 주세요')}catch(_){prompt('이 링크를 복사해서 보내 주세요',url)}
+ let url;try{url=location.origin+location.pathname+'#v='+await pack(enc2(shareData(id)))}catch(e){return toast('이 브라우저에서는 링크를 만들 수 없어요')}
+ if(S.exp.short){const h=hsh(url);let su=S.meta.sh&&S.meta.sh.h===h?S.meta.sh.u:null;
+  if(!su){const b=$('shLink');b.disabled=true;b.textContent='짧은 주소 만드는 중…';su=await shortUrl(url);b.disabled=false;shBtn();
+   if(su){S.meta.sh={h,u:su};saveMeta()}else toast('짧은 주소를 못 만들어 긴 링크로 보내요')}
+  if(su)url=su}
+ const title=mTitle(mDate(),tn(0),tn(1)),sc=shareScore();
+ const o={title,text:`🎾 ${title}\n${sc?sc+' · ':''}${dbl()?'복식':'단식'} 랠리 결과\n${url}`};
+ if(await shSend(o)==='tap'){shPend=o;shBtn();toast('링크가 준비됐어요. [보내기 ▶]를 눌러 주세요')}
 };
 $('shFile').onclick=async()=>{if(!S.file)return;const f=bkFile();if(await shareOut({files:[f],title:f.name}))return;dlFile(f);toast('결과 파일을 저장했어요. 카톡 등으로 보내 주세요')};
 
@@ -2291,7 +2335,7 @@ function mkV(){if(!VIEW_RAW)return document.createElement('video');
  return el;
 }
 async function viewInit(){
- let d=null;try{d=await unpack(VIEW_RAW)}catch(_){}
+ let d=null;try{d=await unpack(VIEW_RAW);if(Array.isArray(d)&&d[0]==='rc2')d=dec2(d)}catch(_){}
  if(!d||d.a!=='rc'||!d.yt||!Array.isArray(d.r)){alert('공유 링크를 읽지 못했어요. 링크가 잘리지 않았는지 확인해 주세요.');location.replace(location.pathname);return}
  VIEW=d;document.body.classList.add('view');
  S.set=Object.assign({},DEF,d.set||{});
@@ -2299,9 +2343,9 @@ async function viewInit(){
  S.rallies=d.r.filter(r=>r&&isFinite(r.s)&&isFinite(r.e)).map((r,i)=>({id:'v'+i,h:[],hits:0,sel:true,del:false,man:true,review:false,fav:false,win:null,...r,fav:!!r.fav,net:!!r.net,amb:!!r.amb})).sort((a,b)=>a.s-b.s);
  S.hl.kind='best';
  document.querySelector('.steps button[data-s="3"]').textContent='하이라이트';
- document.title=(d.n||'경기')+' · 받은 결과';
- if(!VIEW_ME)try{const G=gotList().filter(x=>x.raw!==VIEW_RAW);G.unshift({raw:VIEW_RAW,n:d.n||'경기',t:Date.now(),a:tn(0),b:tn(1),yt:d.yt,u:matchSum(S.rallies,S.set,S.meta.rcv)});localStorage.setItem(LS+'got',JSON.stringify(G.slice(0,30)))}catch(_){}
- $('vBanT').textContent='보기 전용 · '+tn(0)+' vs '+tn(1);$('vBan').hidden=false;
+ const vt=mTitle(d.dt,tn(0),tn(1));document.title=vt+' · 받은 결과';
+ if(!VIEW_ME)try{const G=gotList().filter(x=>x.raw!==VIEW_RAW);G.unshift({raw:VIEW_RAW,n:d.n||'경기',dt:d.dt||'',t:Date.now(),a:tn(0),b:tn(1),yt:d.yt,u:matchSum(S.rallies,S.set,S.meta.rcv)});localStorage.setItem(LS+'got',JSON.stringify(G.slice(0,30)))}catch(_){}
+ $('vBanT').textContent='보기 전용 · '+vt;$('vBan').hidden=false;
  $('vHome').onclick=()=>location.replace(location.pathname);
  const K=whoKeys();$('vWhoT').textContent='나는 누구예요?';
  $('vWhoSel').className=K.length>2?'g4':'g2';
@@ -2351,7 +2395,7 @@ function renderMG(){
  if(G.length&&shown<lim){h+='<div class="mgh">받은 경기</div>';
   G.forEach((g,ix)=>{if(shown>=lim)return;shown++;const id='g:'+ix,u=g.u||null;
    const det=kv('받은 시각',dt(g.t))+kv('영상',esc(g.n||'경기'))+`<div class="g2 mt"><span></span><button class="danger" data-gdel="${ix}">목록에서 삭제</button></div>`;
-   h+=row(id,g.yt?`https://i.ytimg.com/vi/${g.yt}/default.jpg`:'',esc(g.a?g.a+' vs '+g.b:g.n),u,u?' · 보기 전용':'보기 전용','받음 '+dt(g.t),`<button class="primary" data-got="${ix}">열기</button>`,det)})}
+   h+=row(id,g.yt?`https://i.ytimg.com/vi/${g.yt}/default.jpg`:'',esc(g.a?mTitle(g.dt,g.a,g.b):g.n),u,u?' · 보기 전용':'보기 전용','받음 '+dt(g.t),`<button class="primary" data-got="${ix}">열기</button>`,det)})}
  $('mgList').innerHTML=h;
  const mb=$('mgMore');mb.hidden=N<=4;mb.textContent=mgAll?'▴ 접기':`▾ 모두 보기 (${N}개)`;
 }
@@ -2376,9 +2420,9 @@ $('mgList').onclick=async e=>{
  if(gdel){const G=gotList();G.splice(+gdel.dataset.gdel,1);localStorage.setItem(LS+'got',JSON.stringify(G));mgOpen=null;renderMG();toast('받은 경기를 목록에서 지웠어요');return}
  if(yt){const key=yt.dataset.yt,m=jget('m:'+key,{}),R=jget('r:'+key,[]),inf=jget('i:'+key,null)||{},vs=jget('v:'+key,null)||inf.set||{};
   const keep={set:S.set,rallies:S.rallies,meta:S.meta,dur:S.dur,vw:S.vw,vh:S.vh,file:S.file};
-  try{S.set=Object.assign({},S.set,vs);S.rallies=R;S.meta={vi:{},rcv:Array.isArray(m.rcv)?m.rcv:[]};S.file={name:key.split('|')[0]};
+  try{S.set=Object.assign({},S.set,vs);S.rallies=R;S.meta={vi:{},rcv:Array.isArray(m.rcv)?m.rcv:[],dt:m.dt};S.file={name:key.split('|')[0],lastModified:+key.split('|')[2]||0};
    S.dur=inf.d||Math.max(0,...R.map(r=>r.e))+1;S.vw=inf.w||16;S.vh=inf.h||9;
-   const d=shareData(m.yt);Object.assign(S,keep);goView(await pack(d),true)}catch(_){Object.assign(S,keep);toast('이 브라우저에서는 열 수 없어요')}
+   const d=enc2(shareData(m.yt));Object.assign(S,keep);goView(await pack(d),true)}catch(_){Object.assign(S,keep);toast('이 브라우저에서는 열 수 없어요')}
   return}
  if(B('button'))return;
  const r=B('[data-row]');if(!r)return;const id=r.dataset.row;mgOpen=mgOpen===id?null:id;renderMG();
@@ -2394,6 +2438,7 @@ const HELP={
  h2h:['서버 × 리시버 맞대결',[['서버 → 리시버','이 서버가 그 리시버에게 서브한 포인트 중 서브 쪽이 딴 비율이에요.']],WINF],
  cmp:['팀 비교',[['포인트 획득','전체 포인트 중 그 팀이 딴 비율이에요.'],['나머지 항목','팀 전체를 기준으로 한 같은 항목이에요. 각 카드의 ? 설명과 같아요.']],WINF],
  how:['어떻게 끝났나요?',[['위너','상대 라켓에 닿지 않았어요.'],['범실','여유 있고 자세도 잡혔는데 놓쳤어요.'],['강요 에러','쫓기거나 센 공이라 놓쳤어요. 애매하면 강요 에러로 골라요.'],['에이스 · 더블폴트','서버가 자동으로 정해져요. 조건이 안 맞으면 흐리게 보여요.']],'[에러]를 누르면 범실·강요 에러를 고르는 줄이 나와요.'],
+ short:['짧은 주소',[['켬','무료 단축 서비스(is.gd)로 is.gd/… 같은 짧은 주소를 만들어 보내요. 결과가 그대로면 만든 주소를 다시 써요.'],['알아 둘 점','단축 서비스에 링크 전체(선수 이름·결과)가 남아요. 원하지 않으면 끄고 긴 링크로 보내세요.'],['안 될 때','인터넷이 안 되거나 결과가 아주 많으면 긴 링크로 대신 보내요.']]],
  hl:['하이라이트 종류',[['경기 요약','중요 포인트·긴 랠리·위너·함성 등을 점수로 매겨 고른 길이(1·3·5분)만큼 모아요.'],['내 베스트','고른 선수의 위너·에이스와, 그 선수 팀이 딴 중요 포인트예요.'],['결정적 순간','세트·브레이크·노애드 결정 포인트, 게임 포인트 세이브예요.'],['에러 모음','고른 선수의 에러·더블폴트예요. 범실 → 강요 에러 → 종류 미입력 순, 그 안에서 샷 종류순이에요.']],'★ 즐겨찾기가 8개 넘으면 내 취향을 배워 경기 요약 점수에 반영해요.']
 };
 function openHelp(k){const h=HELP[k];if(!h)return;$('popT').textContent=h[0];$('popB').innerHTML=h[1].map(([a,b])=>`<div class="hp"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')+(h[2]?`<div class="hpf">${esc(h[2])}</div>`:'');$('pop').hidden=false}
